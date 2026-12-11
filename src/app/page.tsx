@@ -511,7 +511,7 @@ export default function Home() {
             <Link className="block hover:text-white" href="#collections">Collections</Link>
             <Link className="block hover:text-white" href="/cart">Shopping Bag</Link>
             <Link className="block hover:text-white" href="#story">Our Story</Link>
-            <Link className="block hover:text-white" href="/account">My Account</Link>
+            <Link className="block hover:text-white" href="mailto:maison.evrand.support@gmail.com?subject=Customer%20support">Contact Support</Link>
           </div>
 
           <div className="space-y-4">
@@ -534,7 +534,8 @@ export default function Home() {
               <br />
               A considered way of dressing.
             </p>
-            <p>Contact details will be added before launch.</p>
+            <a className="block transition-colors hover:text-white" href="mailto:maison.evrand.support@gmail.com">Customer support: maison.evrand.support@gmail.com</a>
+            <a className="block transition-colors hover:text-white" href="mailto:maison.evrand@gmail.com">General enquiries: maison.evrand@gmail.com</a>
           </div>
         </motion.div>
 
