@@ -128,8 +128,8 @@ export default function Home() {
           {/* CUSTOMER ACCOUNT */}
 
           <Link
-            href="/account"
-            aria-label="Customer account"
+            href="mailto:maison.evrand.support@gmail.com?subject=Customer%20support"
+            aria-label="Contact customer support"
             className="transition-opacity hover:opacity-60"
           >
             <svg
