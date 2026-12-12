@@ -145,7 +145,7 @@ export default function Home() {
             </svg>
           </Link>
 
-          {/* SHOPPING BAG */}
+          {/* CONTACT THE HOUSE */}
 
           <Link
             href="/cart"
@@ -370,7 +370,7 @@ export default function Home() {
                     <p className="mt-2 text-xs tracking-wide text-[#716b61]">
                       {product.price > 0
                         ? `$${product.price.toFixed(2)} USD`
-                        : "Price to be announced"}
+                        : "Price on enquiry"}
                     </p>
                   </div>
 
@@ -534,7 +534,7 @@ export default function Home() {
               <br />
               A considered way of dressing.
             </p>
-            <p>Contact details will be added before launch.</p>
+            <p>General enquiries<br /><a className="underline underline-offset-4" href="mailto:maison.evrand@gmail.com">maison.evrand@gmail.com</a></p>\n            <p>Customer support<br /><a className="underline underline-offset-4" href="mailto:maison.evrand.support@gmail.com">maison.evrand.support@gmail.com</a></p>
           </div>
         </motion.div>
 
