@@ -20,13 +20,6 @@ export default function ProductDetails({
       return;
     }
 
-    if (product.price <= 0) {
-      const subject = encodeURIComponent(`Maison Évrand enquiry — ${product.name}`);
-      const body = encodeURIComponent(`Hello Maison Évrand,\n\nI would like to enquire about:\nProduct: ${product.name}\nSelected size: ${size}\n\nPlease confirm current availability, product details and price.\n\nThank you.`);
-      window.location.href = `mailto:maison.evrand.support@gmail.com?subject=${subject}&body=${body}`;
-      return;
-    }
-
     const key = "maison-evrand-cart";
 
     const cart: CartLine[] = JSON.parse(
@@ -135,7 +128,7 @@ export default function ProductDetails({
             onClick={addToBag}
             className="mt-8 w-full bg-[#24221e] px-7 py-5 text-[10px] tracking-[0.2em] text-white transition hover:bg-[#554b3f]"
           >
-            {product.price > 0 ? "ADD TO SHOPPING BAG" : "ENQUIRE ABOUT THIS PIECE"}
+            "ADD TO SHOPPING BAG"
           </button>
 
           {message && (
