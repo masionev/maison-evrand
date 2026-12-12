@@ -5,12 +5,13 @@ import "./globals.css";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
+const siteTitle = "Maison Évrand — Dress with Intention.";
 const siteDescription =
-  "Refined menswear. Timeless presence. Explore the Maison Évrand collection of considered tailoring and modern essentials.";
+  "Modern tailoring. Timeless presence. Discover a considered edit of refined menswear by Maison Évrand.";
 
 export const metadata: Metadata = {
   title: {
-    default: "Maison Évrand — Elegance, Defined.",
+    default: siteTitle,
     template: "%s | Maison Évrand",
   },
   description: siteDescription,
@@ -18,13 +19,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Maison Évrand",
-    title: "Maison Évrand — Elegance, Defined.",
+    title: siteTitle,
     description: siteDescription,
-    images: [{ url: "/images/MyVHnICXPHgtEWdUiKtp6EE7og.png", alt: "Maison Évrand menswear campaign" }],
+    images: [{ url: "/images/MyVHnICXPHgtEWdUiKtp6EE7og.png", alt: "Maison Évrand editorial menswear campaign" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Maison Évrand — Elegance, Defined.",
+    title: siteTitle,
     description: siteDescription,
     images: ["/images/MyVHnICXPHgtEWdUiKtp6EE7og.png"],
   },
