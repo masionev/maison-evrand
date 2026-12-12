@@ -32,7 +32,7 @@ export default function Home() {
           <p className="mt-7 max-w-md text-sm leading-7 text-white/85 md:text-base">Modern tailoring. Timeless presence.</p>
           <Link href="#collection" className="mt-9 inline-flex items-center gap-10 border border-white/75 px-6 py-4 text-[9px] tracking-[0.22em] transition-all hover:bg-[#f4f0e8] hover:text-[#25231f]">DISCOVER THE EDIT <span className="text-base">↗</span></Link>
         </div>
-        <div className="absolute bottom-7 right-7 z-10 hidden text-[9px] tracking-[0.2em] text-white/70 md:block">01 — A STUDY IN RESTRAINT</div>
+        
       </section>
 
       <section id="house" className="mx-auto grid max-w-[1400px] gap-8 px-6 py-20 md:grid-cols-[1.05fr_0.95fr] md:items-end md:px-16 md:py-28">
@@ -47,17 +47,17 @@ export default function Home() {
         <div className="mx-auto max-w-[1400px]">
           <div className="mb-12 flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div>
-              <p className="mb-4 text-[9px] tracking-[0.28em] text-[#927b5e]">THE EDIT / 01</p>
+              <p className="mb-4 text-[9px] tracking-[0.28em] text-[#927b5e]">THE COLLECTION</p>
               <h2 className="font-serif text-4xl md:text-6xl">Considered essentials.</h2>
             </div>
             <p className="max-w-xs text-xs leading-6 text-[#70695f]">A focused selection. Each piece is reviewed before it is offered.</p>
           </div>
           <div className="grid grid-cols-1 gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-            {products.slice(0, 3).map((product, index) => (
+            {products.slice(0, 3).map((product) => (
               <Link key={product.id} href={`/products/${product.slug}`} className="group block">
                 <div className="relative overflow-hidden bg-[#d8d0c4]">
                   <img src={product.image} alt={product.name} className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.035]" />
-                  <span className="absolute left-4 top-4 bg-[#f4f0e8]/90 px-3 py-2 text-[8px] tracking-[0.18em] text-[#51493e]">0{index + 1} / THE EDIT</span>
+                  
                   <span className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-[#f4f0e8] text-lg transition-transform group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
                 </div>
                 <div className="flex items-start justify-between gap-3 border-b border-[#bdb2a3] py-5">
