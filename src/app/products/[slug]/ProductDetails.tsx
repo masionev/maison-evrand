@@ -21,9 +21,9 @@ export default function ProductDetails({
     }
 
     if (product.price <= 0) {
-      setMessage(
-        "This product is not available to purchase yet. Its price will be announced shortly."
-      );
+      const subject = encodeURIComponent(`Maison Évrand enquiry — ${product.name}`);
+      const body = encodeURIComponent(`Hello Maison Évrand,\n\nI would like to enquire about:\nProduct: ${product.name}\nSelected size: ${size}\n\nPlease confirm current availability, product details and price.\n\nThank you.`);
+      window.location.href = `mailto:maison.evrand.support@gmail.com?subject=${subject}&body=${body}`;
       return;
     }
 
@@ -134,7 +134,7 @@ export default function ProductDetails({
             onClick={addToBag}
             className="mt-8 w-full bg-[#24221e] px-7 py-5 text-[10px] tracking-[0.2em] text-white transition hover:bg-[#554b3f]"
           >
-            ADD TO SHOPPING BAG
+            {product.price > 0 ? "ADD TO SHOPPING BAG" : "ENQUIRE ABOUT THIS PIECE"}
           </button>
 
           {message && (
