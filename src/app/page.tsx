@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { products } from "@/lib/store";
 
@@ -509,9 +509,9 @@ export default function Home() {
           <div className="space-y-4">
             <p className="text-white">EXPLORE</p>
             <Link className="block hover:text-white" href="#collections">Collections</Link>
-            <Link className="block hover:text-white" href="/cart">Shopping Bag</Link>
+            <a className="block hover:text-white" href="mailto:maison.evrand.support@gmail.com">Product Enquiries</a>
             <Link className="block hover:text-white" href="#story">Our Story</Link>
-            <Link className="block hover:text-white" href="/account">My Account</Link>
+            <a className="block hover:text-white" href="mailto:maison.evrand@gmail.com">Contact the House</a>
           </div>
 
           <div className="space-y-4">
