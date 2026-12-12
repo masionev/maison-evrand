@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f5f1e8;
-  --foreground: #24221e;
+  --background: #F3EFE7;
+  --foreground: #22221F;
   color-scheme: light;
 }
 
@@ -24,6 +24,6 @@ body {
 }
 
 ::selection {
-  background: #d8c7a9;
-  color: #24221e;
+  background: #C4AD89;
+  color: #22221F;
 }
