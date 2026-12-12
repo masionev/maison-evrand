@@ -11,15 +11,26 @@ export default function Home() {
         THE ÉVRAND EDIT — A MORE CONSIDERED WAY TO DRESS
       </div>
 
-      <header className="absolute inset-x-0 top-8 z-20 border-b border-white/20 text-white">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-5 py-5 md:px-12">
-          <Link href="/" className="font-serif text-base tracking-[0.18em] md:text-xl">MAISON ÉVRAND</Link>
-          <nav className="hidden items-center gap-9 text-[9px] tracking-[0.22em] md:flex">
+      <header className="absolute inset-x-0 top-8 z-30 border-b border-white/20 text-white">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-5 py-4 md:px-12 md:py-5">
+          <Link href="/" className="whitespace-nowrap font-serif text-[13px] tracking-[0.14em] sm:text-base md:text-xl md:tracking-[0.18em]">MAISON ÉVRAND</Link>
+          <nav aria-label="Main navigation" className="hidden items-center gap-9 text-[9px] tracking-[0.22em] md:flex">
             <Link href="#collection" className="transition-opacity hover:opacity-60">THE COLLECTION</Link>
             <Link href="#house" className="transition-opacity hover:opacity-60">THE HOUSE</Link>
             <Link href="#standard" className="transition-opacity hover:opacity-60">OUR STANDARD</Link>
           </nav>
-          <a href="mailto:maison.evrand.support@gmail.com?subject=An%20enquiry%20to%20Maison%20Evrand" className="border border-white/60 px-4 py-2.5 text-[8px] tracking-[0.2em] transition-colors hover:bg-white hover:text-[#22221f] md:text-[9px]">ENQUIRE</a>
+          <a href="mailto:maison.evrand.support@gmail.com?subject=An%20enquiry%20to%20Maison%20Evrand" className="hidden border border-white/60 px-4 py-2.5 text-[9px] tracking-[0.2em] transition-colors hover:bg-white hover:text-[#22221f] md:inline-flex">ENQUIRE</a>
+          <details className="group relative md:hidden">
+            <summary aria-label="Open navigation menu" className="flex min-h-11 cursor-pointer list-none items-center gap-3 border border-white/60 px-3 text-[9px] tracking-[0.2em] [&::-webkit-details-marker]:hidden">
+              MENU <span aria-hidden="true" className="text-base leading-none transition-transform group-open:rotate-45">+</span>
+            </summary>
+            <nav aria-label="Mobile navigation" className="absolute right-0 top-[calc(100%+12px)] w-[min(82vw,280px)] border border-white/15 bg-[#22221f] p-2 text-[#f4f0e8] shadow-2xl">
+              <Link href="#collection" className="block border-b border-white/10 px-4 py-4 text-[10px] tracking-[0.2em] transition-colors hover:bg-white/10">THE COLLECTION</Link>
+              <Link href="#house" className="block border-b border-white/10 px-4 py-4 text-[10px] tracking-[0.2em] transition-colors hover:bg-white/10">THE HOUSE</Link>
+              <Link href="#standard" className="block border-b border-white/10 px-4 py-4 text-[10px] tracking-[0.2em] transition-colors hover:bg-white/10">OUR STANDARD</Link>
+              <a href="mailto:maison.evrand.support@gmail.com?subject=An%20enquiry%20to%20Maison%20Evrand" className="block px-4 py-4 text-[10px] tracking-[0.2em] text-[#c4ad89] transition-colors hover:bg-white/10">ENQUIRE ↗</a>
+            </nav>
+          </details>
         </div>
       </header>
 
