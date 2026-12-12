@@ -310,6 +310,24 @@ export default function Home() {
         </motion.div>
       </section>
 
+      {/* CUSTOMER CONFIDENCE */}
+      <section className="border-y border-[#d8cfc1] bg-[#f5f1e8] px-6 py-20 md:px-16 md:py-24">
+        <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[0.8fr_1.2fr] md:items-end">
+          <div>
+            <p className="mb-5 text-[10px] tracking-[0.25em] text-[#927b5e]">THE ÉVRAND APPROACH</p>
+            <h2 className="font-serif text-4xl leading-tight md:text-5xl">Considered Before It Is Offered.</h2>
+          </div>
+          <div>
+            <p className="max-w-2xl text-sm leading-8 text-[#716b61]">
+              Our collection is being carefully developed. Before any order is accepted, we confirm the selected piece's specifications, available sizes and colours, final price, shipping cost and estimated delivery for your destination.
+            </p>
+            <a href="mailto:maison.evrand.support@gmail.com?subject=Maison%20%C3%89vrand%20collection%20enquiry" className="mt-7 inline-flex items-center gap-5 border-b border-[#927b5e] pb-3 text-[10px] tracking-[0.2em] transition-colors hover:text-[#927b5e]">
+              ASK THE HOUSE <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* CAMPAIGN */}
 
       <section className="relative min-h-[600px] overflow-hidden bg-[#24221e]">
@@ -460,7 +478,8 @@ export default function Home() {
               <br />
               A considered way of dressing.
             </p>
-            <p>General enquiries<br /><a className="underline underline-offset-4" href="mailto:maison.evrand@gmail.com">maison.evrand@gmail.com</a></p>\n            <p>Customer support<br /><a className="underline underline-offset-4" href="mailto:maison.evrand.support@gmail.com">maison.evrand.support@gmail.com</a></p>
+            <p>General enquiries<br /><a className="underline underline-offset-4" href="mailto:maison.evrand@gmail.com">maison.evrand@gmail.com</a></p>
+            <p>Customer support<br /><a className="underline underline-offset-4" href="mailto:maison.evrand.support@gmail.com">maison.evrand.support@gmail.com</a></p>
           </div>
         </motion.div>
 

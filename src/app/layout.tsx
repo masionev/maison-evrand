@@ -12,9 +12,34 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteDescription =
+  "Maison Évrand is an independent menswear house exploring timeless tailoring and modern dressing. Discover the developing collection and enquire directly with the house.";
+
 export const metadata: Metadata = {
-  title: "Maison Évrand | The Art of Dressing Well",
-  description: "Maison Évrand — considered menswear shaped by the traditions of tailoring. Discover the collection and enquire with the house.",
+  title: {
+    default: "Maison Évrand | The Art of Dressing Well",
+    template: "%s | Maison Évrand",
+  },
+  description: siteDescription,
+  applicationName: "Maison Évrand",
+  openGraph: {
+    type: "website",
+    siteName: "Maison Évrand",
+    title: "Maison Évrand | The Art of Dressing Well",
+    description: siteDescription,
+    images: [
+      {
+        url: "/images/MyVHnICXPHgtEWdUiKtp6EE7og.png",
+        alt: "Maison Évrand menswear campaign",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Maison Évrand | The Art of Dressing Well",
+    description: siteDescription,
+    images: ["/images/MyVHnICXPHgtEWdUiKtp6EE7og.png"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
