@@ -42,35 +42,7 @@ export default function Home() {
       .includes(searchTerm.toLowerCase())
   );
 
-  useEffect(() => {
-    const update = () => {
-      try {
-        const cart = JSON.parse(
-          localStorage.getItem("maison-evrand-cart") || "[]"
-        );
-
-        setCartCount(
-          cart.reduce(
-            (sum: number, line: { quantity: number }) =>
-              sum + line.quantity,
-            0
-          )
-        );
-      } catch {
-        setCartCount(0);
-      }
-    };
-
-    update();
-
-    window.addEventListener("storage", update);
-    window.addEventListener("maison-cart-updated", update);
-
-    return () => {
-      window.removeEventListener("storage", update);
-      window.removeEventListener("maison-cart-updated", update);
-    };
-  }, []);
+;
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#f5f1e8] text-[#24221e]">
