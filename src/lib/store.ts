@@ -13,30 +13,30 @@ export type Product = {
 export const products: Product[] = [
   {
     id: "suit-001", slug: "signature-tailored-suit",
-    name: "The Signature Suit", category: "TAILORED SUITS",
+    name: "The Signature Suit", category: "FORMAL TAILORING",
     image: "/images/My4FqFzCyLn0zFKaieMNVkNHbvM.png", price: 0, currency: "USD",
-    description: "A considered approach to formal dressing. Explore the silhouette and request current details, sizing guidance and availability before placing an order.",
+    description: "A considered silhouette for formal occasions. Request verified fabric details, measurements and current availability.",
     sizes: ["XS", "S", "M", "L", "XL", "XXL"]
   },
   {
     id: "blazer-001", slug: "the-european-blazer",
-    name: "The Évrand Blazer", category: "BLAZERS",
+    name: "The Évrand Blazer", category: "THE BLAZER EDIT",
     image: "/images/wyaJG2pxuddmsOd1wrPHRxXps1c.png", price: 0, currency: "USD",
-    description: "A versatile tailored layer, presented with a focus on clean lines and understated style. Request current product details and availability from the house.",
+    description: "A versatile layer for a more considered wardrobe. Request exact fabric, fit guidance and current availability.",
     sizes: ["XS", "S", "M", "L", "XL", "XXL"]
   },
   {
     id: "trouser-001", slug: "refined-tailored-trouser",
-    name: "The Refined Tailored Trouser", category: "TROUSERS",
+    name: "The Straight Trouser", category: "TAILORED SEPARATES",
     image: "/images/s8JEs1JQikF7Opo8tls4WieSL9k.png", price: 0, currency: "USD",
-    description: "A considered foundation for a tailored wardrobe. Request current details, fit guidance and availability before placing an order.",
+    description: "A clean foundation for modern dressing. Request the full measurement chart, fabric details and availability.",
     sizes: ["XS", "S", "M", "L", "XL", "XXL"]
   },
   {
     id: "shirt-001", slug: "essential-dress-shirt",
-    name: "The Essential Dress Shirt", category: "DRESS SHIRTS",
+    name: "The Essential Shirt", category: "WARDROBE ESSENTIALS",
     image: "/images/Q68DoS2Q0oEVF0OovMs0aJHhXg.png", price: 0, currency: "USD",
-    description: "A considered everyday essential with a timeless point of view. Request current product details, sizing guidance and availability.",
+    description: "An understated everyday essential. Request exact product details, sizing guidance and availability.",
     sizes: ["XS", "S", "M", "L", "XL", "XXL"]
   }
 ];
