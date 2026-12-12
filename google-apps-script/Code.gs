@@ -5,11 +5,12 @@
  * 1. Create a new Google Apps Script project.
  * 2. Paste this entire file into Code.gs.
  * 3. In Project Settings > Script properties, add:
- *      MAISON_WEBHOOK_TOKEN = the same long random value used in Vercel.
+ *      MAISON_WEBHOOK_TOKEN = a long random secret you create.
  * 4. Deploy > New deployment > Web app.
  *      Execute as: Me
  *      Who has access: Anyone
  * 5. Copy the Web app URL into Vercel as MAISON_REGISTRATION_SCRIPT_URL.
+ * 6. Add the exact same secret in Vercel as MAISON_REGISTRATION_WEBHOOK_TOKEN.
  */
 const OWNER_EMAIL = "maison.evrand.support@gmail.com";
 
@@ -56,7 +57,7 @@ function doPost(e) {
 }
 
 function clean(value, maxLength) {
-  return String(value || "").replace(/[\\r\\n\\t]/g, " ").trim().slice(0, maxLength);
+  return String(value || "").replace(/[\r\n\t]/g, " ").trim().slice(0, maxLength);
 }
 
 function jsonResponse(value) {
