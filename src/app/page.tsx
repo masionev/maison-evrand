@@ -125,51 +125,7 @@ export default function Home() {
             </svg>
           </button>
 
-          {/* CUSTOMER ACCOUNT */}
-
-          <Link
-            href="/account"
-            aria-label="Customer account"
-            className="transition-opacity hover:opacity-60"
-          >
-            <svg
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <circle cx="12" cy="8" r="3.5" />
-              <path d="M5 21c.5-4.2 3-6.5 7-6.5s6.5 2.3 7 6.5" />
-            </svg>
-          </Link>
-
-          {/* CONTACT THE HOUSE */}
-
-          <Link
-            href="/cart"
-            aria-label={`Shopping bag, ${cartCount} items`}
-            className="relative transition-opacity hover:opacity-60"
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <path d="M4 8h16l-1 13H5L4 8Z" />
-              <path d="M9 9V6a3 3 0 0 1 6 0v3" />
-            </svg>
-
-            {cartCount > 0 && (
-              <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d8c7a9] px-1 text-[9px] text-[#24221e]">
-                {cartCount}
-              </span>
-            )}
-          </Link>
+          <a href="mailto:maison.evrand.support@gmail.com" className="text-[10px] tracking-[0.16em] transition-opacity hover:opacity-60">ENQUIRE</a>
         </div>
 
         {/* SEARCH PANEL */}
