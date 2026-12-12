@@ -32,7 +32,6 @@ const stagger = {
 };
 
 export default function Home() {
-  const [cartCount, setCartCount] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -42,7 +41,6 @@ export default function Home() {
       .includes(searchTerm.toLowerCase())
   );
 
-;
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#f5f1e8] text-[#24221e]">
