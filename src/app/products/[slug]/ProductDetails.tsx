@@ -1,25 +1,42 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { Product } from "@/lib/store";
+import StoreHeader from "@/components/StoreHeader";
 
 const SUPPORT_EMAIL = "maison.evrand.support@gmail.com";
+const BAG_KEY = "maison-evrand-enquiry-bag";
 
 export default function ProductDetails({ product }: { product: Product }) {
+  const [size, setSize] = useState("");
+  const [colour, setColour] = useState("");
+  const [quantity, setQuantity] = useState(1);
+  const [added, setAdded] = useState(false);
+
+  const addToBag = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(BAG_KEY) || "[]");
+      const lines = Array.isArray(saved) ? saved : [];
+      lines.push({ productId: product.id, size: size.trim(), colour: colour.trim(), quantity });
+      localStorage.setItem(BAG_KEY, JSON.stringify(lines));
+      window.dispatchEvent(new Event("maison-bag-updated"));
+      setAdded(true);
+    } catch {
+      setAdded(false);
+    }
+  };
+
   const subject = encodeURIComponent(`Enquiry — ${product.name}`);
   const body = encodeURIComponent(
-    `Hello Maison Évrand,\n\nI am interested in ${product.name}.\n\nMy preferred size: \nMy preferred colour: \nDelivery country: \n\nPlease confirm the exact fabric composition, garment measurements, current availability, complete price and delivery estimate.\n\nThank you.`
+    `Hello Maison Évrand,\n\nI am interested in ${product.name}.\nPreferred size: ${size || "To discuss"}\nColour preference (subject to supplier availability): ${colour || "To discuss"}\nQuantity: ${quantity}\nDelivery country: \n\nPlease confirm exact specifications, current availability, complete price and delivery estimate.\n\nThank you.`
   );
   const enquiryLink = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
 
   return (
     <main className="min-h-screen bg-[#F3EFE7] text-[#22221F]">
-      <header className="flex items-center justify-between border-b border-[#C4AD89] px-6 py-6 md:px-12">
-        <Link href="/" className="font-serif text-xl tracking-[0.12em]">MAISON ÉVRAND</Link>
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[9px] tracking-[0.18em]">CONTACT THE HOUSE</a>
-      </header>
-
+      <StoreHeader />
       <div className="mx-auto grid max-w-6xl gap-12 px-6 py-12 md:grid-cols-2 md:py-20">
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65 }}>
           <img src={product.image} alt={product.name} className="aspect-[4/5] w-full bg-[#F3EFE7] object-cover" />
@@ -31,15 +48,21 @@ export default function ProductDetails({ product }: { product: Product }) {
           <p className="mt-5 text-[9px] tracking-[0.2em] text-[#22221F]/65">PRICE & AVAILABILITY ON ENQUIRY</p>
           <p className="mt-7 max-w-lg text-sm leading-8 text-[#22221F]/70">{product.description}</p>
 
-          <div className="mt-8 border-y border-[#C4AD89] py-6">
-            <p className="text-[9px] tracking-[0.22em]">BEFORE YOU ORDER</p>
-            <p className="mt-3 text-sm leading-7 text-[#22221F]/70">This is a collection preview, not a confirmed in-stock item. We verify the exact supplier garment, fabric composition, measurements, available colours, stock, total price and delivery to your country before accepting an order.</p>
+          <div className="mt-8 grid gap-5 border-y border-[#C4AD89] py-6 sm:grid-cols-2">
+            <div><label htmlFor="preferred-size" className="text-[9px] tracking-[0.18em]">PREFERRED SIZE</label><input id="preferred-size" value={size} onChange={e => setSize(e.target.value)} placeholder="Enter your size" className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none placeholder:text-[#22221F]/40"/></div>
+            <div><label htmlFor="preferred-colour" className="text-[9px] tracking-[0.18em]">COLOUR PREFERENCE</label><input id="preferred-colour" value={colour} onChange={e => setColour(e.target.value)} placeholder="Your preferred colour" className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none placeholder:text-[#22221F]/40"/></div>
+            <div><label htmlFor="quantity" className="text-[9px] tracking-[0.18em]">QUANTITY</label><input id="quantity" type="number" min="1" max="10" value={quantity} onChange={e => setQuantity(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"/></div>
           </div>
+          <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Your size and colour are preferences only. We will confirm the supplier's actual options before accepting an order.</p>
 
-          <a href={enquiryLink} className="mt-8 block w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.22em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">
-            REQUEST DETAILS <span aria-hidden="true">↗</span>
-          </a>
-          <p className="mt-4 text-xs leading-6 text-[#22221F]/70">An enquiry is not an order. No payment is taken through this email link.</p>
+          <button type="button" onClick={addToBag} className="mt-7 w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.22em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">ADD TO SHOPPING BAG</button>
+          {added && <p role="status" className="mt-3 text-sm text-[#22221F]">Added to your enquiry bag. <Link href="/bag" className="underline underline-offset-4">View bag</Link></p>}
+          <a href={enquiryLink} className="mt-4 block w-full border border-[#22221F] px-7 py-4 text-center text-[9px] tracking-[0.22em] transition hover:bg-[#C4AD89]">ENQUIRE ABOUT THIS PIECE ↗</a>
+
+          <div className="mt-8 border-t border-[#C4AD89] pt-6">
+            <p className="text-[9px] tracking-[0.22em]">BEFORE YOU ORDER</p>
+            <p className="mt-3 text-sm leading-7 text-[#22221F]/70">This is a collection preview, not a confirmed in-stock item. We verify the exact supplier garment, fabric composition, measurements, available colours, stock, total price and delivery to your country before accepting an order. No payment is taken on this page.</p>
+          </div>
           <div className="mt-7 text-xs leading-7 text-[#22221F]/70">
             <p>Customer support: <a className="underline underline-offset-4" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></p>
             <Link href="/policies/shipping" className="mt-2 inline-block underline underline-offset-4">Shipping information</Link>
