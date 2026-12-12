@@ -35,6 +35,7 @@ export default function Home() {
   const [cartCount, setCartCount] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const filteredProducts = products.filter((product) =>
     `${product.name} ${product.category}`
@@ -102,7 +103,16 @@ export default function Home() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={mobileMenuOpen}
+            className="flex h-10 w-10 items-center justify-center md:hidden"
+          >
+            <span className="text-xl">{mobileMenuOpen ? "×" : "☰"}</span>
+          </button>
 
           {/* SEARCH */}
 
@@ -151,6 +161,15 @@ export default function Home() {
             )}
           </Link>
         </div>
+
+        {mobileMenuOpen && (
+          <nav aria-label="Mobile navigation" className="absolute left-0 top-full w-full border-t border-white/20 bg-[#24221e] px-6 py-4 text-white shadow-xl md:hidden">
+            <Link onClick={() => setMobileMenuOpen(false)} className="block border-b border-white/10 py-4 text-[10px] tracking-[0.18em]" href="#collections">COLLECTIONS</Link>
+            <Link onClick={() => setMobileMenuOpen(false)} className="block border-b border-white/10 py-4 text-[10px] tracking-[0.18em]" href="#tailoring">TAILORING</Link>
+            <Link onClick={() => setMobileMenuOpen(false)} className="block border-b border-white/10 py-4 text-[10px] tracking-[0.18em]" href="#story">OUR STORY</Link>
+            <Link onClick={() => setMobileMenuOpen(false)} className="block py-4 text-[10px] tracking-[0.18em]" href="/contact">CONTACT THE HOUSE</Link>
+          </nav>
+        )}
 
         {/* SEARCH PANEL */}
 
@@ -498,6 +517,9 @@ export default function Home() {
             <Link className="block hover:text-white" href="/policies/shipping">Shipping Policy</Link>
             <Link className="block hover:text-white" href="/policies/returns">Returns & Refunds</Link>
             <Link className="block hover:text-white" href="/policies/cancellation">Cancellation</Link>
+            <Link className="block hover:text-white" href="/faq">Frequently Asked Questions</Link>
+            <Link className="block hover:text-white" href="/size-guide">Size Guide</Link>
+            <Link className="block hover:text-white" href="/contact">Contact the House</Link>
           </div>
 
           <div className="space-y-4">
