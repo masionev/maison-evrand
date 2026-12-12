@@ -1,163 +1,71 @@
-
 "use client";
 
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { money, CartLine, Product } from "@/lib/store";
+import { Product } from "@/lib/store";
+import StoreHeader from "@/components/StoreHeader";
 
-export default function ProductDetails({
-  product,
-}: {
-  product: Product;
-}) {
+const SUPPORT_EMAIL = "maison.evrand.support@gmail.com";
+const BAG_KEY = "maison-evrand-enquiry-bag";
+
+export default function ProductDetails({ product }: { product: Product }) {
   const [size, setSize] = useState("");
-  const [message, setMessage] = useState("");
+  const [colour, setColour] = useState("");
+  const [quantity, setQuantity] = useState(1);
+  const [added, setAdded] = useState(false);
 
-  function addToBag() {
-    if (!size) {
-      setMessage("Please select a size first.");
-      return;
+  const addToBag = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(BAG_KEY) || "[]");
+      const lines = Array.isArray(saved) ? saved : [];
+      lines.push({ productId: product.id, size: size.trim(), colour: colour.trim(), quantity });
+      localStorage.setItem(BAG_KEY, JSON.stringify(lines));
+      window.dispatchEvent(new Event("maison-bag-updated"));
+      setAdded(true);
+    } catch {
+      setAdded(false);
     }
+  };
 
-    if (product.price <= 0) {
-      setMessage(
-        "This product is not available to purchase yet. Its price will be announced shortly."
-      );
-      return;
-    }
-
-    const key = "maison-evrand-cart";
-
-    const cart: CartLine[] = JSON.parse(
-      localStorage.getItem(key) || "[]"
-    );
-
-    const existing = cart.find(
-      (line) =>
-        line.productId === product.id &&
-        line.size === size
-    );
-
-    if (existing) {
-      existing.quantity += 1;
-    } else {
-      cart.push({
-        productId: product.id,
-        size,
-        quantity: 1,
-      });
-    }
-
-    localStorage.setItem(key, JSON.stringify(cart));
-    window.dispatchEvent(new Event("maison-cart-updated"));
-
-    setMessage("Added to your shopping bag.");
-  }
+  const subject = encodeURIComponent(`Enquiry — ${product.name}`);
+  const body = encodeURIComponent(
+    `Hello Maison Évrand,\n\nI am interested in ${product.name}.\nPreferred size: ${size || "To discuss"}\nColour preference (subject to supplier availability): ${colour || "To discuss"}\nQuantity: ${quantity}\nDelivery country: \n\nPlease confirm exact specifications, current availability, complete price and delivery estimate.\n\nThank you.`
+  );
+  const enquiryLink = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
 
   return (
-    <main className="min-h-screen bg-[#f5f1e8] text-[#24221e]">
-      <header className="flex items-center justify-between border-b border-[#d8cfc1] px-6 py-6 md:px-12">
-        <Link
-          href="/"
-          className="font-serif text-xl tracking-[0.12em]"
-        >
-          MAISON ÉVRAND
-        </Link>
-
-        <Link href="/cart" className="text-xs tracking-widest">
-          SHOPPING BAG
-        </Link>
-      </header>
-
+    <main className="min-h-screen bg-[#F3EFE7] text-[#22221F]">
+      <StoreHeader />
       <div className="mx-auto grid max-w-6xl gap-12 px-6 py-12 md:grid-cols-2 md:py-20">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-        >
-          <img
-            src={product.image}
-            alt={product.name}
-            className="w-full object-cover"
-          />
+        <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65 }}>
+          <img src={product.image} alt={product.name} className="aspect-[4/5] w-full bg-[#F3EFE7] object-cover" />
         </motion.div>
 
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.12 }}
-          className="flex flex-col justify-center"
-        >
-          <p className="text-[10px] tracking-[0.25em] text-[#927b5e]">
-            {product.category}
-          </p>
+        <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.1 }} className="flex flex-col justify-center">
+          <p className="text-[9px] tracking-[0.26em] text-[#C4AD89]">{product.category}</p>
+          <h1 className="mt-5 font-serif text-5xl leading-[1.02] md:text-6xl">{product.name}</h1>
+          <p className="mt-5 text-[9px] tracking-[0.2em] text-[#22221F]/65">PRICE & AVAILABILITY ON ENQUIRY</p>
+          <p className="mt-7 max-w-lg text-sm leading-8 text-[#22221F]/70">{product.description}</p>
 
-          <h1 className="mt-5 font-serif text-4xl md:text-5xl">
-            {product.name}
-          </h1>
-
-          <p className="mt-5 text-lg">
-            {money(product.price)}
-          </p>
-
-          <p className="mt-8 max-w-lg text-sm leading-8 text-[#716b61]">
-            {product.description}
-          </p>
-
-          <div className="mt-10">
-            <p className="mb-4 text-[10px] tracking-[0.2em]">
-              SELECT SIZE
-            </p>
-
-            <div className="flex flex-wrap gap-2">
-              {product.sizes.map((item) => (
-                <button
-                  key={item}
-                  onClick={() => {
-                    setSize(item);
-                    setMessage("");
-                  }}
-                  className={`border px-5 py-3 text-xs transition ${
-                    size === item
-                      ? "border-[#24221e] bg-[#24221e] text-white"
-                      : "border-[#b9aa97] hover:border-[#24221e]"
-                  }`}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
+          <div className="mt-8 grid gap-5 border-y border-[#C4AD89] py-6 sm:grid-cols-2">
+            <div><label htmlFor="preferred-size" className="text-[9px] tracking-[0.18em]">PREFERRED SIZE</label><input id="preferred-size" value={size} onChange={e => setSize(e.target.value)} placeholder="Enter your size" className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none placeholder:text-[#22221F]/40"/></div>
+            <div><label htmlFor="preferred-colour" className="text-[9px] tracking-[0.18em]">COLOUR PREFERENCE</label><input id="preferred-colour" value={colour} onChange={e => setColour(e.target.value)} placeholder="Your preferred colour" className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none placeholder:text-[#22221F]/40"/></div>
+            <div><label htmlFor="quantity" className="text-[9px] tracking-[0.18em]">QUANTITY</label><input id="quantity" type="number" min="1" max="10" value={quantity} onChange={e => setQuantity(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"/></div>
           </div>
+          <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Your size and colour are preferences only. We will confirm the supplier's actual options before accepting an order.</p>
 
-          <button
-            onClick={addToBag}
-            className="mt-8 w-full bg-[#24221e] px-7 py-5 text-[10px] tracking-[0.2em] text-white transition hover:bg-[#554b3f]"
-          >
-            ADD TO SHOPPING BAG
-          </button>
+          <button type="button" onClick={addToBag} className="mt-7 w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.22em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">ADD TO SHOPPING BAG</button>
+          {added && <p role="status" className="mt-3 text-sm text-[#22221F]">Added to your enquiry bag. <Link href="/bag" className="underline underline-offset-4">View bag</Link></p>}
+          <a href={enquiryLink} className="mt-4 block w-full border border-[#22221F] px-7 py-4 text-center text-[9px] tracking-[0.22em] transition hover:bg-[#C4AD89]">ENQUIRE ABOUT THIS PIECE ↗</a>
 
-          {message && (
-            <p
-              aria-live="polite"
-              className="mt-4 text-sm text-[#716b61]"
-            >
-              {message}
-            </p>
-          )}
-
-          <div className="mt-10 border-t border-[#d8cfc1] pt-6 text-xs leading-7 text-[#716b61]">
-            <p>
-              Made to order. Production and delivery estimates
-              depend on the selected item and destination.
-            </p>
-
-            <Link
-              href="/policies/shipping"
-              className="mt-2 inline-block underline underline-offset-4"
-            >
-              View shipping information
-            </Link>
+          <div className="mt-8 border-t border-[#C4AD89] pt-6">
+            <p className="text-[9px] tracking-[0.22em]">BEFORE YOU ORDER</p>
+            <p className="mt-3 text-sm leading-7 text-[#22221F]/70">This is a collection preview, not a confirmed in-stock item. We verify the exact supplier garment, fabric composition, measurements, available colours, stock, total price and delivery to your country before accepting an order. No payment is taken on this page.</p>
+          </div>
+          <div className="mt-7 text-xs leading-7 text-[#22221F]/70">
+            <p>Customer support: <a className="underline underline-offset-4" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></p>
+            <Link href="/policies/shipping" className="mt-2 inline-block underline underline-offset-4">Shipping information</Link>
           </div>
         </motion.section>
       </div>

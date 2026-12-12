@@ -1,551 +1,100 @@
-
-"use client";
-
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import { products } from "@/lib/store";
+import StoreHeader from "@/components/StoreHeader";
 
-const images = {
-  hero: "/images/MyVHnICXPHgtEWdUiKtp6EE7og.png",
-  campaign: "/images/ru3TLvsy0HT80IXNLyWVMbbqbs.png",
-  founder: "/images/IHikfQsCmoXWCGbMNAvK4uE7a0w.png",
-};
-
-const reveal = {
-  hidden: { opacity: 0, y: 28 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.85,
-      ease: [0.22, 1, 0.36, 1] as const,
-    },
-  },
-};
-
-const stagger = {
-  hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.13 },
-  },
-};
+const heroImage = "/images/MyVHnICXPHgtEWdUiKtp6EE7og.png";
+const campaignImage = "/images/ru3TLvsy0HT80IXNLyWVMbbqbs.png";
 
 export default function Home() {
-  const [cartCount, setCartCount] = useState(0);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-
-  const filteredProducts = products.filter((product) =>
-    `${product.name} ${product.category}`
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase())
-  );
-
-  useEffect(() => {
-    const update = () => {
-      try {
-        const cart = JSON.parse(
-          localStorage.getItem("maison-evrand-cart") || "[]"
-        );
-
-        setCartCount(
-          cart.reduce(
-            (sum: number, line: { quantity: number }) =>
-              sum + line.quantity,
-            0
-          )
-        );
-      } catch {
-        setCartCount(0);
-      }
-    };
-
-    update();
-
-    window.addEventListener("storage", update);
-    window.addEventListener("maison-cart-updated", update);
-
-    return () => {
-      window.removeEventListener("storage", update);
-      window.removeEventListener("maison-cart-updated", update);
-    };
-  }, []);
-
   return (
-    <main className="min-h-screen overflow-hidden bg-[#f5f1e8] text-[#24221e]">
+    <main className="min-h-screen overflow-hidden bg-[#F3EFE7] text-[#22221F]">
+      <StoreHeader />
 
-      {/* HEADER */}
-
-      <motion.header
-        initial={{ opacity: 0, y: -18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 1 }}
-        className="absolute left-0 top-0 z-40 flex w-full items-center justify-between border-b border-white/25 px-5 py-5 text-white md:px-12"
-      >
-        <Link
-          href="/"
-          className="font-serif text-lg tracking-[0.12em] md:text-2xl"
-        >
-          MAISON ÉVRAND
-        </Link>
-
-        <nav className="hidden items-center gap-8 text-[10px] tracking-[0.18em] md:flex">
-          <Link href="#collections" className="transition-colors hover:text-[#d8c7a9]">
-            COLLECTIONS
-          </Link>
-          <Link href="#tailoring" className="transition-colors hover:text-[#d8c7a9]">
-            TAILORING
-          </Link>
-          <Link href="#story" className="transition-colors hover:text-[#d8c7a9]">
-            OUR STORY
-          </Link>
-        </nav>
-
-        <div className="flex items-center gap-5">
-
-          {/* SEARCH */}
-
-          <button
-            type="button"
-            onClick={() => setSearchOpen(!searchOpen)}
-            aria-label="Search products"
-            className="transition-opacity hover:opacity-60"
-          >
-            <svg
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <circle cx="10.8" cy="10.8" r="6.8" />
-              <path d="m16 16 5 5" />
-            </svg>
-          </button>
-
-          {/* CUSTOMER ACCOUNT */}
-
-          <Link
-            href="/account"
-            aria-label="Customer account"
-            className="transition-opacity hover:opacity-60"
-          >
-            <svg
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <circle cx="12" cy="8" r="3.5" />
-              <path d="M5 21c.5-4.2 3-6.5 7-6.5s6.5 2.3 7 6.5" />
-            </svg>
-          </Link>
-
-          {/* SHOPPING BAG */}
-
-          <Link
-            href="/cart"
-            aria-label={`Shopping bag, ${cartCount} items`}
-            className="relative transition-opacity hover:opacity-60"
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <path d="M4 8h16l-1 13H5L4 8Z" />
-              <path d="M9 9V6a3 3 0 0 1 6 0v3" />
-            </svg>
-
-            {cartCount > 0 && (
-              <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d8c7a9] px-1 text-[9px] text-[#24221e]">
-                {cartCount}
-              </span>
-            )}
-          </Link>
+      <section className="relative flex min-h-[690px] items-end overflow-hidden bg-[#22221F] md:min-h-[94svh]">
+        <img src={heroImage} alt="Maison Évrand editorial menswear campaign" className="absolute inset-0 h-full w-full object-cover object-center" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#22221F]/65 via-[#22221F]/25 to-[#22221F]/10" />
+        <div className="relative z-10 mx-auto w-full max-w-[1600px] px-6 pb-20 pt-44 text-[#F3EFE7] md:px-16 md:pb-28">
+          <p className="mb-6 text-[9px] tracking-[0.34em] text-[#F3EFE7]/75">MAISON ÉVRAND&nbsp; / &nbsp;THE ART OF DRESSING WELL</p>
+          <h1 className="max-w-4xl font-serif text-[clamp(3.8rem,9vw,8.5rem)] leading-[0.88] tracking-[-0.055em]">Dress with<br /><span className="italic font-normal">intention.</span></h1>
+          <p className="mt-7 max-w-md text-sm leading-7 text-[#F3EFE7]/85 md:text-base">Modern tailoring. Timeless presence.</p>
+          <Link href="#collection" className="mt-9 inline-flex items-center gap-10 border border-[#F3EFE7]/75 px-6 py-4 text-[9px] tracking-[0.22em] transition-all hover:bg-[#F3EFE7] hover:text-[#22221F]">DISCOVER THE EDIT <span className="text-base">↗</span></Link>
         </div>
-
-        {/* SEARCH PANEL */}
-
-        {searchOpen && (
-          <div className="absolute left-0 top-full w-full border-t border-white/20 bg-[#24221e] p-6 text-white shadow-xl">
-            <div className="flex items-center gap-3">
-              <input
-                autoFocus
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search the collection..."
-                className="w-full border-b border-white/40 bg-transparent py-3 text-sm outline-none placeholder:text-white/50"
-              />
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchOpen(false);
-                  setSearchTerm("");
-                }}
-                aria-label="Close search"
-                className="text-xl"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="mt-5 space-y-4">
-              {filteredProducts.map((product) => (
-                <Link
-                  key={product.id}
-                  href={`/products/${product.slug}`}
-                  onClick={() => setSearchOpen(false)}
-                  className="block text-sm transition-colors hover:text-[#d8c7a9]"
-                >
-                  {product.name}
-                </Link>
-              ))}
-
-              {filteredProducts.length === 0 && (
-                <p className="text-sm text-white/60">
-                  No products found.
-                </p>
-              )}
-            </div>
-          </div>
-        )}
-      </motion.header>
-
-      {/* HERO */}
-
-      <section className="relative flex min-h-[720px] items-center overflow-hidden bg-[#24221e] md:min-h-screen">
-        <motion.img
-          src={images.hero}
-          alt="Maison Évrand campaign"
-          initial={{ scale: 1.08 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 2.2, ease: "easeOut" }}
-          className="absolute inset-0 h-full w-full object-cover object-center"
-        />
-
-        <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent" />
-
-        <motion.div
-          variants={stagger}
-          initial="hidden"
-          animate="visible"
-          className="relative z-10 max-w-2xl px-6 pb-8 pt-40 text-[#f5f1e8] md:px-16"
-        >
-          <motion.p variants={reveal} className="mb-8 text-[10px] tracking-[0.28em]">
-            MAISON ÉVRAND / COLLECTION 01
-          </motion.p>
-
-          <motion.h1
-            variants={reveal}
-            className="font-serif text-5xl leading-[0.98] tracking-[-0.035em] md:text-7xl lg:text-8xl"
-          >
-            THE ART OF
-            <br />
-            DRESSING
-            <br />
-            WELL.
-          </motion.h1>
-
-          <motion.p
-            variants={reveal}
-            className="mt-8 max-w-md text-sm leading-7 text-white/85 md:text-base"
-          >
-            A considered expression of modern elegance, shaped by the traditions of tailoring.
-          </motion.p>
-
-          <motion.div variants={reveal}>
-            <Link
-              href="#collections"
-              className="mt-8 inline-flex items-center gap-8 border border-white/70 px-6 py-5 text-[10px] tracking-[0.2em] transition-all duration-500 hover:bg-[#f5f1e8] hover:text-[#24221e]"
-            >
-              DISCOVER THE COLLECTION
-              <span className="text-lg">→</span>
-            </Link>
-          </motion.div>
-        </motion.div>
       </section>
 
-      {/* TAILORING */}
+      <section id="house" className="mx-auto grid max-w-[1400px] gap-8 px-6 py-20 md:grid-cols-[1.05fr_0.95fr] md:items-end md:px-16 md:py-28">
+        <div>
+          <p className="mb-5 text-[9px] tracking-[0.28em] text-[#C4AD89]">THE HOUSE / OUR POINT OF VIEW</p>
+          <h2 className="max-w-2xl font-serif text-4xl leading-[1.06] md:text-6xl">Style is not<br />a performance.</h2>
+        </div>
+        <p className="max-w-lg text-sm leading-8 text-[#22221F]/70 md:justify-self-end">It is found in proportion, intention and the details that matter. Maison Évrand is building a focused wardrobe around considered tailoring and modern essentials.</p>
+      </section>
 
-      <motion.section
-        id="tailoring"
-        variants={stagger}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.25 }}
-        className="grid gap-8 px-6 py-24 md:grid-cols-2 md:items-center md:px-16 md:py-32"
-      >
-        <motion.div variants={reveal}>
-          <p className="mb-6 text-[10px] tracking-[0.25em] text-[#927b5e]">
-            THE HOUSE / 001
-          </p>
-
-          <h2 className="max-w-xl font-serif text-5xl leading-tight md:text-6xl">
-            A House of
-            <br />
-            Timeless Elegance.
-          </h2>
-        </motion.div>
-
-        <motion.p
-          variants={reveal}
-          className="max-w-lg text-sm leading-8 text-[#716b61]"
-        >
-          Maison Évrand is an independent expression of considered menswear. Rooted in the traditions of European tailoring, the house brings together timeless forms and the ease of modern dressing.
-        </motion.p>
-      </motion.section>
-
-      {/* COLLECTIONS */}
-
-      <section id="collections" className="bg-[#e9e0d2] px-6 py-24 md:px-16 md:py-28">
-        <motion.div
-          variants={stagger}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.2 }}
-          className="mb-12 flex items-end justify-between"
-        >
-          <div>
-            <motion.p
-              variants={reveal}
-              className="mb-4 text-[10px] tracking-[0.25em] text-[#927b5e]"
-            >
-              THE SIGNATURE COLLECTION
-            </motion.p>
-
-            <motion.h2 variants={reveal} className="font-serif text-4xl md:text-6xl">
-              The Art of Selection.
-            </motion.h2>
+      <section id="collection" className="bg-[#F3EFE7] px-6 py-20 md:px-16 md:py-28">
+        <div className="mx-auto max-w-[1400px]">
+          <div className="mb-12 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+            <div>
+              <p className="mb-4 text-[9px] tracking-[0.28em] text-[#C4AD89]">THE COLLECTION</p>
+              <h2 className="font-serif text-4xl md:text-6xl">Considered essentials.</h2>
+            </div>
+            <p className="max-w-xs text-xs leading-6 text-[#22221F]/70">A focused selection. Each piece is reviewed before it is offered.</p>
           </div>
-
-          <motion.span variants={reveal} className="hidden text-xs tracking-widest md:block">
-            01 — 04
-          </motion.span>
-        </motion.div>
-
-        <motion.div
-          variants={stagger}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.12 }}
-          className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          {products.map((product, index) => (
-            <motion.div
-              key={product.id}
-              variants={reveal}
-              whileHover={{ y: -7 }}
-              transition={{ duration: 0.4 }}
-            >
-              <Link href={`/products/${product.slug}`} className="group block">
-                <div className="overflow-hidden bg-[#d7cbbc]">
-                  <motion.img
-                    src={product.image}
-                    alt={product.name}
-                    whileHover={{ scale: 1.045 }}
-                    transition={{ duration: 0.8, ease: "easeOut" }}
-                    className="aspect-[3/4] w-full object-cover"
-                  />
+          <div className="grid grid-cols-1 gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {products.slice(0, 3).map((product) => (
+              <Link key={product.id} href={`/products/${product.slug}`} className="group block">
+                <div className="relative overflow-hidden bg-[#F3EFE7]">
+                  <img src={product.image} alt={product.name} className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.035]" />
+                  <span className="absolute bottom-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-[#22221F] text-[#F3EFE7] text-lg transition-transform group-hover:translate-x-1 group-hover:-translate-y-1">↗</span>
                 </div>
-
-                <div className="flex items-center justify-between border-b border-[#b9aa97] py-5">
+                <div className="flex items-start justify-between gap-3 border-b border-[#C4AD89] py-5">
                   <div>
-                    <p className="mb-2 text-[9px] tracking-[0.2em] text-[#927b5e]">
-                      COLLECTION 0{index + 1}
-                    </p>
-
-                    <h3 className="font-serif text-xl">
-                      {product.name}
-                    </h3>
-
-                    <p className="mt-2 text-xs tracking-wide text-[#716b61]">
-                      {product.price > 0
-                        ? `$${product.price.toFixed(2)} USD`
-                        : "Price to be announced"}
-                    </p>
+                    <p className="mb-2 text-[8px] tracking-[0.2em] text-[#C4AD89]">{product.category}</p>
+                    <h3 className="font-serif text-2xl">{product.name}</h3>
+                    <p className="mt-2 text-[9px] tracking-[0.12em] text-[#22221F]/70">DETAILS ON ENQUIRY</p>
                   </div>
-
-                  <span className="text-xl transition-transform duration-500 group-hover:translate-x-1 group-hover:-translate-y-1">
-                    ↗
-                  </span>
                 </div>
               </Link>
-            </motion.div>
-          ))}
-        </motion.div>
+            ))}
+          </div>
+          <p className="mt-8 border-l-2 border-[#C4AD89] pl-4 text-[10px] leading-6 tracking-[0.04em] text-[#22221F]/75">The collection is being carefully curated. Images are editorial references; supplier stock, exact garment specifications, colours, pricing and delivery are verified individually. No order is accepted until these details are confirmed.</p>
+        </div>
       </section>
 
-      {/* CAMPAIGN */}
-
-      <section className="relative min-h-[600px] overflow-hidden bg-[#24221e]">
-        <motion.img
-          src={images.campaign}
-          alt="Maison Évrand campaign"
-          initial={{ scale: 1.07 }}
-          whileInView={{ scale: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 1.8, ease: "easeOut" }}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-
-        <div className="absolute inset-0 bg-black/35" />
-
-        <motion.div
-          variants={stagger}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.3 }}
-          className="relative z-10 flex min-h-[600px] flex-col justify-end px-6 py-16 text-white md:px-16 md:py-20"
-        >
-          <motion.p variants={reveal} className="mb-5 text-[10px] tracking-[0.25em]">
-            THE ÉVRAND CAMPAIGN
-          </motion.p>
-
-          <motion.h2 variants={reveal} className="font-serif text-5xl md:text-7xl">
-            Beyond the Occasion.
-          </motion.h2>
-
-          <motion.p variants={reveal} className="mt-5 max-w-md text-sm leading-7 text-white/85">
-            An expression of elegance that extends beyond the expected.
-          </motion.p>
-        </motion.div>
+      <section id="standard" className="grid bg-[#22221F] text-[#F3EFE7] md:grid-cols-2">
+        <div className="min-h-[420px] overflow-hidden md:min-h-[620px]">
+          <img src={campaignImage} alt="Maison Évrand editorial campaign" className="h-full min-h-[420px] w-full object-cover md:min-h-[620px]" />
+        </div>
+        <div className="flex flex-col justify-center px-7 py-20 md:px-16 md:py-28">
+          <p className="mb-6 text-[9px] tracking-[0.28em] text-[#C4AD89]">THE ÉVRAND STANDARD</p>
+          <h2 className="max-w-lg font-serif text-4xl leading-tight md:text-6xl">Fewer pieces.<br />Better considered.</h2>
+          <p className="mt-7 max-w-md text-sm leading-8 text-[#F3EFE7]/70">We are selective about what enters the collection. Before an order is accepted, we confirm the garment details, measurements, availability, total price and delivery terms.</p>
+          <a href="mailto:maison.evrand.support@gmail.com?subject=Speak%20to%20Maison%20Evrand" className="mt-9 inline-flex w-fit items-center gap-8 border-b border-[#C4AD89] pb-3 text-[9px] tracking-[0.22em] transition-colors hover:text-[#C4AD89]">SPEAK TO THE HOUSE <span className="text-base">↗</span></a>
+        </div>
       </section>
 
-      {/* PHILOSOPHY */}
-
-      <motion.section
-        variants={stagger}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.35 }}
-        className="px-6 py-24 text-center md:px-16 md:py-32"
-      >
-        <motion.p variants={reveal} className="mb-6 text-[10px] tracking-[0.25em] text-[#927b5e]">
-          THE HOUSE PHILOSOPHY
-        </motion.p>
-
-        <motion.h2 variants={reveal} className="font-serif text-5xl md:text-7xl">
-          Less, But Better.
-        </motion.h2>
-
-        <motion.p variants={reveal} className="mx-auto mt-7 max-w-xl text-sm leading-8 text-[#716b61]">
-          A belief in thoughtful design, enduring style and the quiet confidence of dressing well.
-        </motion.p>
-      </motion.section>
-
-      {/* FOUNDER */}
-
-      <section id="story" className="grid bg-[#e9e0d2] md:grid-cols-2">
-        <motion.div
-          initial={{ opacity: 0, x: -35 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 1 }}
-          className="min-h-[450px]"
-        >
-          <img
-            src={images.founder}
-            alt="Maison Évrand studio photograph"
-            className="h-full min-h-[450px] w-full object-cover"
-          />
-        </motion.div>
-
-        <motion.div
-          variants={stagger}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.25 }}
-          className="flex flex-col justify-center px-8 py-20 md:px-16"
-        >
-          <motion.p variants={reveal} className="mb-6 text-[10px] tracking-[0.25em] text-[#927b5e]">
-            A FOUNDER'S NOTE
-          </motion.p>
-
-          <motion.h2 variants={reveal} className="font-serif text-5xl leading-tight">
-            Built on a Belief in Something Better.
-          </motion.h2>
-
-          <motion.p variants={reveal} className="mt-7 text-sm leading-8 text-[#716b61]">
-            Maison Évrand was founded on a simple belief: that the way we dress should reflect intention, character and individuality.
-          </motion.p>
-        </motion.div>
+      <section className="px-6 py-20 text-center md:px-16 md:py-28">
+        <p className="mb-5 text-[9px] tracking-[0.28em] text-[#C4AD89]">THE HOUSE PHILOSOPHY</p>
+        <h2 className="font-serif text-4xl md:text-7xl">Quietly distinctive.</h2>
+        <p className="mx-auto mt-6 max-w-lg text-sm leading-8 text-[#22221F]/70">Created for those who believe personal style is not about excess, but intention.</p>
       </section>
 
-      {/* FOOTER */}
-
-      <motion.footer
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.15 }}
-        variants={stagger}
-        className="bg-[#24221e] px-6 py-14 text-[#f5f1e8] md:px-16"
-      >
-        <motion.div
-          variants={reveal}
-          className="flex flex-col justify-between gap-8 border-b border-white/20 pb-10 md:flex-row"
-        >
-          <h2 className="font-serif text-2xl tracking-[0.12em]">
-            MAISON ÉVRAND
-          </h2>
-
-          <p className="text-xs tracking-widest text-white/60">
-            INDEPENDENT LUXURY MENSWEAR
-          </p>
-        </motion.div>
-
-        <motion.div
-          variants={reveal}
-          className="grid grid-cols-2 gap-8 border-b border-white/20 py-9 text-[10px] tracking-[0.16em] text-white/65 md:grid-cols-4"
-        >
-          <div className="space-y-4">
-            <p className="text-white">EXPLORE</p>
-            <Link className="block hover:text-white" href="#collections">Collections</Link>
-            <Link className="block hover:text-white" href="/cart">Shopping Bag</Link>
-            <Link className="block hover:text-white" href="#story">Our Story</Link>
-            <Link className="block hover:text-white" href="/account">My Account</Link>
+      <footer className="bg-[#22221F] px-6 py-12 text-[#F3EFE7] md:px-16">
+        <div className="mx-auto max-w-[1400px]">
+          <div className="flex flex-col justify-between gap-5 border-b border-[#F3EFE7]/15 pb-8 md:flex-row md:items-end">
+            <div>
+              <p className="font-serif text-2xl tracking-[0.15em]">MAISON ÉVRAND</p>
+              <p className="mt-3 text-[8px] tracking-[0.24em] text-[#F3EFE7]/45">MODERN TAILORING. TIMELESS PRESENCE.</p>
+            </div>
+            <a href="mailto:maison.evrand@gmail.com" className="text-[9px] tracking-[0.18em] text-[#F3EFE7]/70 hover:text-[#F3EFE7]">CONTACT THE HOUSE ↗</a>
           </div>
-
-          <div className="space-y-4">
-            <p className="text-white">CUSTOMER CARE</p>
-            <Link className="block hover:text-white" href="/policies/shipping">Shipping Policy</Link>
-            <Link className="block hover:text-white" href="/policies/returns">Returns & Refunds</Link>
-            <Link className="block hover:text-white" href="/policies/cancellation">Cancellation</Link>
+          <div className="grid grid-cols-2 gap-8 border-b border-[#F3EFE7]/15 py-8 text-[9px] tracking-[0.14em] text-[#F3EFE7]/55 md:grid-cols-4">
+            <div className="space-y-3"><p className="text-[#F3EFE7]">EXPLORE</p><Link className="block hover:text-[#F3EFE7]" href="#collection">The collection</Link><Link className="block hover:text-[#F3EFE7]" href="#house">The house</Link></div>
+            <div className="space-y-3"><p className="text-[#F3EFE7]">CUSTOMER CARE</p><Link className="block hover:text-[#F3EFE7]" href="/policies/shipping">Shipping</Link><Link className="block hover:text-[#F3EFE7]" href="/policies/returns">Returns</Link></div>
+            <div className="space-y-3"><p className="text-[#F3EFE7]">INFORMATION</p><Link className="block hover:text-[#F3EFE7]" href="/policies/privacy">Privacy</Link><Link className="block hover:text-[#F3EFE7]" href="/policies/terms">Terms</Link></div>
+            <div className="space-y-3"><p className="text-[#F3EFE7]">ENQUIRIES</p><a className="block break-all hover:text-[#F3EFE7]" href="mailto:maison.evrand@gmail.com">maison.evrand@gmail.com</a><a className="block break-all hover:text-[#F3EFE7]" href="mailto:maison.evrand.support@gmail.com">maison.evrand.support@gmail.com</a></div>
           </div>
-
-          <div className="space-y-4">
-            <p className="text-white">INFORMATION</p>
-            <Link className="block hover:text-white" href="/policies/privacy">Privacy Policy</Link>
-            <Link className="block hover:text-white" href="/policies/terms">Terms & Conditions</Link>
-          </div>
-
-          <div className="space-y-4">
-            <p className="text-white">THE HOUSE</p>
-            <p>
-              Independent menswear
-              <br />
-              A considered way of dressing.
-            </p>
-            <p>Contact details will be added before launch.</p>
-          </div>
-        </motion.div>
-
-        <motion.div
-          variants={reveal}
-          className="flex flex-col justify-between gap-5 pt-8 text-[10px] tracking-widest text-white/50 md:flex-row"
-        >
-          <p>© 2026 MAISON ÉVRAND. ALL RIGHTS RESERVED.</p>
-          <p>THE ART OF DRESSING WELL.</p>
-        </motion.div>
-      </motion.footer>
+          <div className="flex flex-col justify-between gap-3 pt-6 text-[8px] tracking-[0.18em] text-[#F3EFE7]/35 md:flex-row"><p>© 2026 MAISON ÉVRAND</p><p>THE ART OF DRESSING WELL</p></div>
+        </div>
+      </footer>
     </main>
   );
 }
