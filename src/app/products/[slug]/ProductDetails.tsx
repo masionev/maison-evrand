@@ -106,9 +106,10 @@ export default function ProductDetails({
           </p>
 
           <div className="mt-10">
-            <p className="mb-4 text-[10px] tracking-[0.2em]">
-              SELECT SIZE
-            </p>
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <p className="text-[10px] tracking-[0.2em]">SELECT SIZE</p>
+              <Link href="/size-guide" className="text-[10px] tracking-[0.12em] underline underline-offset-4">SIZE GUIDE</Link>
+            </div>
 
             <div className="flex flex-wrap gap-2">
               {product.sizes.map((item) => (
