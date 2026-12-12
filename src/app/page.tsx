@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { products } from "@/lib/store";
+import StoreHeader from "@/components/StoreHeader";
 
 const heroImage = "/images/MyVHnICXPHgtEWdUiKtp6EE7og.png";
 const campaignImage = "/images/ru3TLvsy0HT80IXNLyWVMbbqbs.png";
@@ -7,28 +8,7 @@ const campaignImage = "/images/ru3TLvsy0HT80IXNLyWVMbbqbs.png";
 export default function Home() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#F3EFE7] text-[#22221F]">
-      <header className="absolute inset-x-0 top-8 z-30 border-b border-[#F3EFE7]/20 text-[#F3EFE7]">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-5 py-4 md:px-12 md:py-5">
-          <Link href="/" className="whitespace-nowrap font-serif text-[13px] tracking-[0.14em] sm:text-base md:text-xl md:tracking-[0.18em]">MAISON ÉVRAND</Link>
-          <nav aria-label="Main navigation" className="hidden items-center gap-9 text-[9px] tracking-[0.22em] md:flex">
-            <Link href="#collection" className="transition-opacity hover:opacity-60">THE COLLECTION</Link>
-            <Link href="#house" className="transition-opacity hover:opacity-60">THE HOUSE</Link>
-            <Link href="#standard" className="transition-opacity hover:opacity-60">OUR STANDARD</Link>
-          </nav>
-          <a href="mailto:maison.evrand.support@gmail.com?subject=An%20enquiry%20to%20Maison%20Evrand" className="hidden border border-[#F3EFE7]/60 px-4 py-2.5 text-[9px] tracking-[0.2em] transition-colors hover:bg-[#F3EFE7] hover:text-[#22221F] md:inline-flex">ENQUIRE</a>
-          <details className="group relative md:hidden">
-            <summary aria-label="Open navigation menu" className="flex min-h-11 cursor-pointer list-none items-center gap-3 border border-[#F3EFE7]/60 px-3 text-[9px] tracking-[0.2em] [&::-webkit-details-marker]:hidden">
-              MENU <span aria-hidden="true" className="text-base leading-none transition-transform group-open:rotate-45">+</span>
-            </summary>
-            <nav aria-label="Mobile navigation" className="absolute right-0 top-[calc(100%+12px)] w-[min(82vw,280px)] border border-[#F3EFE7]/15 bg-[#22221F] p-2 text-[#F3EFE7] shadow-2xl">
-              <Link href="#collection" className="block border-b border-[#F3EFE7]/10 px-4 py-4 text-[10px] tracking-[0.2em] transition-colors hover:bg-[#F3EFE7]/10">THE COLLECTION</Link>
-              <Link href="#house" className="block border-b border-[#F3EFE7]/10 px-4 py-4 text-[10px] tracking-[0.2em] transition-colors hover:bg-[#F3EFE7]/10">THE HOUSE</Link>
-              <Link href="#standard" className="block border-b border-[#F3EFE7]/10 px-4 py-4 text-[10px] tracking-[0.2em] transition-colors hover:bg-[#F3EFE7]/10">OUR STANDARD</Link>
-              <a href="mailto:maison.evrand.support@gmail.com?subject=An%20enquiry%20to%20Maison%20Evrand" className="block px-4 py-4 text-[10px] tracking-[0.2em] text-[#C4AD89] transition-colors hover:bg-[#F3EFE7]/10">ENQUIRE ↗</a>
-            </nav>
-          </details>
-        </div>
-      </header>
+      <StoreHeader />
 
       <section className="relative flex min-h-[690px] items-end overflow-hidden bg-[#22221F] md:min-h-[94svh]">
         <img src={heroImage} alt="Maison Évrand editorial menswear campaign" className="absolute inset-0 h-full w-full object-cover object-center" />
