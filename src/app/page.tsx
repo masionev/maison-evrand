@@ -7,10 +7,6 @@ const campaignImage = "/images/ru3TLvsy0HT80IXNLyWVMbbqbs.png";
 export default function Home() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#f3efe7] text-[#22221f]">
-      <div className="bg-[#22221f] px-4 py-2 text-center text-[8px] tracking-[0.28em] text-[#e8dfd1] md:text-[9px]">
-        THE ÉVRAND EDIT — A MORE CONSIDERED WAY TO DRESS
-      </div>
-
       <header className="absolute inset-x-0 top-8 z-30 border-b border-white/20 text-white">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-5 py-4 md:px-12 md:py-5">
           <Link href="/" className="whitespace-nowrap font-serif text-[13px] tracking-[0.14em] sm:text-base md:text-xl md:tracking-[0.18em]">MAISON ÉVRAND</Link>
