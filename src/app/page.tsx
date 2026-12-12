@@ -125,26 +125,6 @@ export default function Home() {
             </svg>
           </button>
 
-          {/* CUSTOMER ACCOUNT */}
-
-          <Link
-            href="/account"
-            aria-label="Customer account"
-            className="transition-opacity hover:opacity-60"
-          >
-            <svg
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <circle cx="12" cy="8" r="3.5" />
-              <path d="M5 21c.5-4.2 3-6.5 7-6.5s6.5 2.3 7 6.5" />
-            </svg>
-          </Link>
-
           {/* SHOPPING BAG */}
 
           <Link
@@ -511,7 +491,6 @@ export default function Home() {
             <Link className="block hover:text-white" href="#collections">Collections</Link>
             <Link className="block hover:text-white" href="/cart">Shopping Bag</Link>
             <Link className="block hover:text-white" href="#story">Our Story</Link>
-            <Link className="block hover:text-white" href="/account">My Account</Link>
           </div>
 
           <div className="space-y-4">
@@ -534,7 +513,8 @@ export default function Home() {
               <br />
               A considered way of dressing.
             </p>
-            <p>Contact details will be added before launch.</p>
+            <a className="block hover:text-white" href="mailto:maison.evrand@gmail.com">General enquiries</a>
+            <a className="block hover:text-white" href="mailto:maison.evrand.support@gmail.com">Customer support</a>
           </div>
         </motion.div>
 
