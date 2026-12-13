@@ -30,7 +30,7 @@ export default function ProductDetails({ product }: { product: Product }) {
 
   const subject = encodeURIComponent(`Enquiry — ${product.name}`);
   const body = encodeURIComponent(
-    `Hello Maison Évrand,\n\nI am interested in ${product.name}.\nPreferred size: ${size || "To discuss"}\nSelected colour: ${colour} (subject to supplier availability)\nQuantity: ${quantity}\nDelivery country: \n\nPlease confirm exact specifications, current availability and delivery estimate. The listed product price is {money(product.price)} USD.\n\nThank you.`
+    `Hello Maison Évrand,\n\nI am interested in ${product.name}.\nPreferred size: ${size || "To discuss"}\nSelected colour: ${colour} (subject to supplier availability)\nQuantity: ${quantity}\nDelivery country: \n\nPlease confirm exact specifications, current availability and delivery estimate. The listed product price is ${money(product.price)} USD.\n\nThank you.`
   );
   const enquiryLink = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
 
