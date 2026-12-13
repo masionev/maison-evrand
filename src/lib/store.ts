@@ -41,7 +41,7 @@ export const products: Product[] = [
   }
 ];
 
-export type CartLine = { productId: string; size: string; quantity: number };
+export type CartLine = { productId: string; size: string; colour: string; quantity: number };
 
 export const money = (price: number) =>
   price > 0
