@@ -11,6 +11,9 @@ function json(data, status = 200) {
 }
 function clean(value, max) { return typeof value === "string" ? value.trim().slice(0, max) : ""; }
 export async function onRequestPost({ request, env }) {
+  // Payment initiation stays disabled until a customer enquiry has been reviewed
+  // and the final product, stock and delivery details have been verified.
+  if (env.PAYMENTS_ENABLED !== "true") return json({ error: "Payment is available only after your order details have been verified. Please contact customer support." }, 403);
   const origin = request.headers.get("Origin");
   if (!origin || origin !== new URL(request.url).origin) return json({ error: "Request origin could not be verified." }, 403);
   if (!env.DB || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ error: "Secure checkout is not configured yet. Please contact customer support." }, 503);
