@@ -32,12 +32,9 @@ export async function onRequestPost({ request, env }) {
       .bind(orderId).first();
     if (!order) return json({ error: "We could not match this payment to an order." }, 404);
     if (order.payment_status === "paid") {
-      if (order.razorpay_payment_id === paymentId) {
-        await sendOrderConfirmationOnce(env, order.order_id);
-        await sendOrderConfirmationOnce(env, order.order_id);
-    return json({ ok: true, order_reference: order.order_id });
-      }
-      return json({ error: "This order has already been paid using a different payment." }, 409);
+      if (order.razorpay_payment_id !== paymentId) return json({ error: "This order has already been paid using a different payment." }, 409);
+      await sendOrderConfirmationOnce(env, order.order_id);
+      return json({ ok: true, order_reference: order.order_id });
     }
     const expected = await hmacHex(env.RAZORPAY_KEY_SECRET, orderId + "|" + paymentId);
     if (!equalHex(expected, signature)) return json({ error: "Payment verification failed. Please contact customer support before retrying payment." }, 400);
@@ -61,14 +58,15 @@ export async function onRequestPost({ request, env }) {
     if (!paymentResponse.ok || payment.status !== "captured" || payment.order_id !== orderId || payment.amount !== order.amount_minor || payment.currency !== order.currency) {
       return json({ error: "Your payment is not yet confirmed as captured. Please contact customer support before attempting another payment." }, 409);
     }
-    const update = await env.DB.prepare("UPDATE orders SET razorpay_payment_id = ?, payment_status = 'paid', updated_at = CURRENT_TIMESTAMP WHERE order_id = ? AND payment_status = 'created'")
-      .bind(paymentId, order.order_id).run();
+    const update = await env.DB.prepare("UPDATE orders SET razorpay_payment_id = ?, payment_status = 'paid', updated_at = CURRENT_TIMESTAMP WHERE order_id = ? AND payment_status IN ('created', 'failed') AND (razorpay_payment_id IS NULL OR razorpay_payment_id = ?)")
+      .bind(paymentId, order.order_id, paymentId).run();
     if (!update.meta || update.meta.changes !== 1) {
       const latest = await env.DB.prepare("SELECT razorpay_payment_id, payment_status FROM orders WHERE order_id = ?").bind(order.order_id).first();
       if (latest?.payment_status !== "paid" || latest.razorpay_payment_id !== paymentId) {
         return json({ error: "Payment was captured but the order record needs assistance. Contact customer support and quote your Razorpay payment ID." }, 503);
       }
     }
+    await sendOrderConfirmationOnce(env, order.order_id);
     return json({ ok: true, order_reference: order.order_id });
   } catch {
     return json({ error: "We could not complete payment verification. If your bank shows a debit, do not pay again; contact customer support." }, 503);
