@@ -6,6 +6,7 @@ import { CartLine, money, products } from "@/lib/store";
 import StoreHeader from "@/components/StoreHeader";
 
 const BAG_KEY = "maison-evrand-enquiry-bag";
+const PENDING_PAYMENT_KEY = "maison-evrand-pending-payment";
 const COUNTRIES = [
   ["US", "United States"], ["GB", "United Kingdom"], ["CH", "Switzerland"], ["NO", "Norway"], ["IS", "Iceland"], ["AT", "Austria"], ["BE", "Belgium"], ["BG", "Bulgaria"],
   ["HR", "Croatia"], ["CY", "Cyprus"], ["CZ", "Czechia"], ["DK", "Denmark"],
@@ -40,6 +41,25 @@ export default function CheckoutPage() {
       if (Array.isArray(saved)) setLines(saved);
     } catch { setLines([]); }
     setReady(true);
+    const pendingPayment = sessionStorage.getItem(PENDING_PAYMENT_KEY);
+    if (pendingPayment) {
+      setPaymentPending(true);
+      fetch("/api/verify-payment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: pendingPayment,
+      }).then(async response => {
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || "Payment verification is still pending.");
+        sessionStorage.removeItem(PENDING_PAYMENT_KEY);
+        localStorage.removeItem(BAG_KEY);
+        window.dispatchEvent(new Event("maison-bag-updated"));
+        setConfirmation(result.order_reference || "");
+        setPaymentPending(false);
+      }).catch(recoveryError => {
+        setError(recoveryError instanceof Error ? recoveryError.message : "Your payment is awaiting verification. Do not pay again; contact customer support.");
+      });
+    }
     if (window.Razorpay) { setScriptReady(true); return; }
     const script = document.createElement("script");
     script.src = "https://checkout.razorpay.com/v1/checkout.js";
@@ -88,6 +108,7 @@ export default function CheckoutPage() {
         modal: { ondismiss: () => setBusy(false) },
         handler: async (payment: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
           setError("");
+          sessionStorage.setItem(PENDING_PAYMENT_KEY, JSON.stringify(payment));
           try {
             const verification = await fetch("/api/verify-payment", {
               method: "POST",
@@ -96,6 +117,7 @@ export default function CheckoutPage() {
             });
             const result = await verification.json();
             if (!verification.ok || !result.ok) throw new Error(result.error || "Payment verification is pending. Please contact support before paying again.");
+            sessionStorage.removeItem(PENDING_PAYMENT_KEY);
             localStorage.removeItem(BAG_KEY);
             window.dispatchEvent(new Event("maison-bag-updated"));
             setConfirmation(result.order_reference || order.order_id);
