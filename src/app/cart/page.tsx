@@ -41,7 +41,7 @@ export default function CartPage() {
               <article key={`${line.productId}-${line.size}`} className="flex gap-5 border-b border-[#d8cfc1] pb-6">
                 <img src={line.product!.image} alt={line.product!.name} className="h-36 w-28 object-cover" />
                 <div className="flex flex-1 flex-col justify-between">
-                  <div><h2 className="font-serif text-xl">{line.product!.name}</h2><p className="mt-2 text-xs text-[#716b61]">Size: {line.size}</p><p className="mt-2 text-sm">{money(line.product!.price)}</p></div>
+                  <div><h2 className="font-serif text-xl">{line.product!.name}</h2><p className="mt-2 text-xs text-[#716b61]">Size: {line.size}</p><p className="mt-2 text-sm lining-nums tabular-nums">{money(line.product!.price)}</p></div>
                   <div className="flex items-center gap-4 text-xs">
                     <button onClick={() => save(cart.map((x) => x.productId === line.productId && x.size === line.size ? { ...x, quantity: Math.max(1, x.quantity - 1) } : x))} className="border border-[#b9aa97] px-3 py-1">−</button>
                     <span>{line.quantity}</span>
