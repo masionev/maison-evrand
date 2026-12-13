@@ -53,21 +53,58 @@ export async function onRequestPost({ request, env }) {
   if (body.action !== "refund") return json({ error: "Unsupported order action." }, 400);
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ error: "Payment provider is not configured." }, 503);
   try {
-    const order = await env.DB.prepare("SELECT order_id, razorpay_payment_id, payment_status, refund_status FROM orders WHERE order_id = ?")
-      .bind(body.order_id).first();
-    if (!order || !order.razorpay_payment_id || !["paid", "partially_refunded"].includes(order.payment_status) || order.refund_status === "pending" || order.refund_status === "processed") {
-      return json({ error: "This order is not eligible for a new full refund." }, 409);
+    // Reserve the refund before contacting Razorpay. The conditional update
+    // prevents two concurrent admin requests from creating duplicate refunds.
+    const reservation = await env.DB.prepare(`UPDATE orders SET refund_status = 'pending', updated_at = CURRENT_TIMESTAMP
+      WHERE order_id = ? AND razorpay_payment_id IS NOT NULL
+      AND payment_status IN ('paid', 'partially_refunded')
+      AND refund_status IN ('none', 'failed')`).bind(body.order_id).run();
+    if (reservation.meta?.changes !== 1) {
+      return json({ error: "This order is not eligible for a new refund, or another refund request is already being processed. Check Razorpay before retrying." }, 409);
     }
-    const response = await fetch("https://api.razorpay.com/v1/payments/" + encodeURIComponent(order.razorpay_payment_id) + "/refund", {
-      method: "POST",
-      headers: { "Authorization": "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET), "Content-Type": "application/json" },
-      body: JSON.stringify({ notes: { maison_order_id: order.order_id, reason: "Maison Évrand customer service refund" } }),
-      signal: AbortSignal.timeout(20000),
-    });
-    const refund = await response.json();
-    if (!response.ok || !refund.id) return json({ error: "Razorpay did not accept the refund request. Check the Razorpay dashboard before retrying." }, 502);
-    await env.DB.prepare("UPDATE orders SET refund_status = 'pending', razorpay_refund_id = ?, updated_at = CURRENT_TIMESTAMP WHERE order_id = ?")
-      .bind(refund.id, order.order_id).run();
+    const order = await env.DB.prepare("SELECT order_id, razorpay_payment_id FROM orders WHERE order_id = ?")
+      .bind(body.order_id).first();
+    if (!order?.razorpay_payment_id) {
+      await env.DB.prepare("UPDATE orders SET refund_status = 'failed', updated_at = CURRENT_TIMESTAMP WHERE order_id = ? AND refund_status = 'pending'")
+        .bind(body.order_id).run();
+      return json({ error: "The order has no verified payment to refund." }, 409);
+    }
+    let response;
+    try {
+      response = await fetch("https://api.razorpay.com/v1/payments/" + encodeURIComponent(order.razorpay_payment_id) + "/refund", {
+        method: "POST",
+        headers: { "Authorization": "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET), "Content-Type": "application/json" },
+        body: JSON.stringify({ notes: { maison_order_id: order.order_id, reason: "Maison Évrand customer service refund" } }),
+        signal: AbortSignal.timeout(20000),
+      });
+    } catch {
+      // Network outcome is uncertain: keep the reservation pending. An operator
+      // must check Razorpay before retrying, to avoid issuing a duplicate refund.
+      return json({ error: "Refund outcome is uncertain. The order is locked against another refund request; check Razorpay before retrying." }, 503);
+    }
+    const refund = await response.json().catch(() => ({}));
+    if (!response.ok || !refund.id) {
+      await env.DB.prepare("UPDATE orders SET refund_status = 'failed', updated_at = CURRENT_TIMESTAMP WHERE order_id = ? AND refund_status = 'pending'")
+        .bind(order.order_id).run();
+      return json({ error: "Razorpay rejected the refund request. Check the Razorpay dashboard before retrying." }, 502);
+    }
+    const refundStatus = refund.status === "processed" ? "processed" : refund.status === "failed" ? "failed" : "pending";
+    const refundAmount = Number(refund.amount || 0);
+    if (!Number.isSafeInteger(refundAmount) || refundAmount <= 0) {
+      // Provider returned an ID but an unusable amount. Keep the order locked
+      // until the signed webhook reconciles the authoritative refund record.
+      return json({ error: "Razorpay returned a refund reference that needs reconciliation. Do not retry; check the Razorpay dashboard." }, 503);
+    }
+    await env.DB.prepare(`INSERT INTO refund_events (refund_id, order_id, amount_minor, status)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(refund_id) DO UPDATE SET
+        status = CASE WHEN refund_events.status = 'processed' THEN 'processed'
+          WHEN excluded.status = 'processed' THEN 'processed' ELSE excluded.status END,
+        amount_minor = excluded.amount_minor,
+        updated_at = CURRENT_TIMESTAMP`)
+      .bind(refund.id, order.order_id, refundAmount, refundStatus).run();
+    await env.DB.prepare("UPDATE orders SET razorpay_refund_id = ?, refund_status = ?, updated_at = CURRENT_TIMESTAMP WHERE order_id = ?")
+      .bind(refund.id, refundStatus, order.order_id).run();
     return json({ ok: true, refund_id: refund.id, status: refund.status || "pending" });
   } catch { return json({ error: "Refund status is uncertain. Check Razorpay before making another request." }, 503); }
 }
