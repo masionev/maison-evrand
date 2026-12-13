@@ -33,6 +33,7 @@ export default function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const [paymentPending, setPaymentPending] = useState(false);
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(BAG_KEY) || "[]");
@@ -59,6 +60,7 @@ export default function CheckoutPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
+    if (paymentPending) { setError("A previous payment is awaiting verification. Do not pay again; contact maison.evrand.support@gmail.com."); return; }
     if (!enriched.length) { setError("Your shopping bag is empty."); return; }
     if (!scriptReady || !window.Razorpay) { setError("Secure payment is still loading. Please try again in a moment."); return; }
     setBusy(true);
@@ -98,7 +100,8 @@ export default function CheckoutPage() {
             window.dispatchEvent(new Event("maison-bag-updated"));
             setConfirmation(result.order_reference || order.order_id);
           } catch (verificationError) {
-            setError(verificationError instanceof Error ? verificationError.message : "Payment verification is pending. Please contact support before paying again.");
+            setPaymentPending(true);
+            setError(verificationError instanceof Error ? verificationError.message : "Payment verification is pending. Do not pay again; contact customer support.");
           } finally { setBusy(false); }
         },
       };
@@ -160,7 +163,7 @@ export default function CheckoutPage() {
               </section>
               <p className="border-t border-[#C4AD89] pt-6 text-xs leading-6 text-[#22221F]/65">Your payment is processed by Razorpay. Maison Évrand does not receive or store your card details. Your order is recorded only after server-side payment verification.</p>
               {error && <p role="alert" className="border border-red-800/30 bg-red-50/60 p-4 text-sm text-red-900">{error}</p>}
-              <button type="submit" disabled={busy || !scriptReady} className="w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "PREPARING SECURE PAYMENT…" : !scriptReady ? "LOADING SECURE PAYMENT…" : "CONTINUE TO RAZORPAY PAYMENT"}</button>
+              <button type="submit" disabled={busy || !scriptReady || paymentPending} className="w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "PROCESSING SECURE PAYMENT…" : paymentPending ? "PAYMENT VERIFICATION PENDING" : !scriptReady ? "LOADING SECURE PAYMENT…" : "CONTINUE TO RAZORPAY PAYMENT"}</button>
               <p className="text-[10px] leading-5 text-[#22221F]/55">By continuing, you confirm that your delivery details are accurate and agree to the store's published terms and policies.</p>
             </form>
             <aside className="h-fit border border-[#C4AD89] p-6">
