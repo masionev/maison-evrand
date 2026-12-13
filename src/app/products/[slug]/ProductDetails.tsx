@@ -11,7 +11,7 @@ const BAG_KEY = "maison-evrand-enquiry-bag";
 
 export default function ProductDetails({ product }: { product: Product }) {
   const [size, setSize] = useState("");
-  const [colour, setColour] = useState("");
+  const [colour, setColour] = useState("Black");
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
@@ -19,7 +19,7 @@ export default function ProductDetails({ product }: { product: Product }) {
     try {
       const saved = JSON.parse(localStorage.getItem(BAG_KEY) || "[]");
       const lines = Array.isArray(saved) ? saved : [];
-      lines.push({ productId: product.id, size: size.trim(), colour: colour.trim(), quantity });
+      lines.push({ productId: product.id, size: size.trim(), colour, quantity });
       localStorage.setItem(BAG_KEY, JSON.stringify(lines));
       window.dispatchEvent(new Event("maison-bag-updated"));
       setAdded(true);
@@ -30,7 +30,7 @@ export default function ProductDetails({ product }: { product: Product }) {
 
   const subject = encodeURIComponent(`Enquiry — ${product.name}`);
   const body = encodeURIComponent(
-    `Hello Maison Évrand,\n\nI am interested in ${product.name}.\nPreferred size: ${size || "To discuss"}\nColour preference (subject to supplier availability): ${colour || "To discuss"}\nQuantity: ${quantity}\nDelivery country: \n\nPlease confirm exact specifications, current availability, complete price and delivery estimate.\n\nThank you.`
+    `Hello Maison Évrand,\n\nI am interested in ${product.name}.\nPreferred size: ${size || "To discuss"}\nSelected colour: ${colour} (subject to supplier availability)\nQuantity: ${quantity}\nDelivery country: \n\nPlease confirm exact specifications, current availability, complete price and delivery estimate.\n\nThank you.`
   );
   const enquiryLink = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
 
@@ -48,10 +48,11 @@ export default function ProductDetails({ product }: { product: Product }) {
           <p className="mt-5 text-[9px] tracking-[0.2em] text-[#22221F]/65">PRICE & AVAILABILITY ON ENQUIRY</p>
           <p className="mt-7 max-w-lg text-sm leading-8 text-[#22221F]/70">{product.description}</p>
 
-          <div className="mt-8 grid gap-5 border-y border-[#C4AD89] py-6 sm:grid-cols-2">
-            <div><label htmlFor="preferred-size" className="text-[9px] tracking-[0.18em]">PREFERRED SIZE</label><input id="preferred-size" value={size} onChange={e => setSize(e.target.value)} placeholder="Enter your size" className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none placeholder:text-[#22221F]/40"/></div>
-            <div><label htmlFor="preferred-colour" className="text-[9px] tracking-[0.18em]">COLOUR PREFERENCE</label><input id="preferred-colour" value={colour} onChange={e => setColour(e.target.value)} placeholder="Your preferred colour" className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none placeholder:text-[#22221F]/40"/></div>
-            <div><label htmlFor="quantity" className="text-[9px] tracking-[0.18em]">QUANTITY</label><input id="quantity" type="number" min="1" max="10" value={quantity} onChange={e => setQuantity(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"/></div>
+          <div className="mt-8 grid gap-6 border-y border-[#C4AD89] py-6">
+            <div><label htmlFor="preferred-size" className="text-[9px] tracking-[0.18em]">SELECT SIZE</label><select id="preferred-size" value={size} onChange={e => setSize(e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"><option value="">Choose a size</option>{product.sizes.map(option => <option key={option} value={option}>{option}</option>)}</select></div>
+            <fieldset><legend className="text-[9px] tracking-[0.18em]">SELECT COLOUR</legend><div className="mt-3 flex flex-wrap gap-3">{[{name:"Black",hex:"#171717"},{name:"Midnight Navy",hex:"#18243A"},{name:"Charcoal",hex:"#454545"}].map(option => <button key={option.name} type="button" onClick={() => setColour(option.name)} aria-pressed={colour === option.name} aria-label={option.name} title={option.name} className={`flex items-center gap-2 border px-3 py-2 text-xs transition ${colour === option.name ? "border-[#22221F] bg-white/60" : "border-transparent"}`}><span className="h-5 w-5 rounded-full border border-black/15" style={{backgroundColor:option.hex}}/><span>{option.name}</span>{colour === option.name && <span aria-hidden="true">✓</span>}</button>)}</div></fieldset>
+            <div className="max-w-[140px]"><label htmlFor="quantity" className="text-[9px] tracking-[0.18em]">QUANTITY</label><input id="quantity" type="number" min="1" max="10" value={quantity} onChange={e => setQuantity(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"/></div>
+          </div>
           </div>
           <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Your size and colour are preferences only. We will confirm the supplier's actual options before accepting an order.</p>
 
