@@ -41,20 +41,37 @@ export async function onRequestPost({ request, env }) {
     } else if (event.event === "refund.processed" || event.event === "refund.failed") {
       const refund = event.payload?.refund?.entity;
       if (refund?.payment_id && refund?.id) {
-        const order = await env.DB.prepare("SELECT order_id, amount_minor, refunded_amount_minor, razorpay_refund_id FROM orders WHERE razorpay_payment_id = ?")
+        const order = await env.DB.prepare("SELECT order_id FROM orders WHERE razorpay_payment_id = ?")
           .bind(refund.payment_id).first();
-        if (order && order.razorpay_refund_id !== refund.id) {
-          const processed = event.event === "refund.processed" && refund.status === "processed";
+        if (order) {
+          const status = event.event === "refund.processed" && refund.status === "processed" ? "processed" : "failed";
           const amount = Number(refund.amount || 0);
-          const cumulative = Math.min(order.amount_minor, order.refunded_amount_minor + amount);
-          await env.DB.prepare(`UPDATE orders SET razorpay_refund_id = ?,
-            refunded_amount_minor = CASE WHEN ? = 1 THEN ? ELSE refunded_amount_minor END,
-            refund_status = CASE WHEN ? = 1 THEN 'processed' ELSE 'failed' END,
-            payment_status = CASE WHEN ? = 1 AND ? >= amount_minor THEN 'refunded'
-              WHEN ? = 1 THEN 'partially_refunded' ELSE payment_status END,
-            updated_at = CURRENT_TIMESTAMP WHERE order_id = ?`)
-            .bind(refund.id, processed ? 1 : 0, cumulative, processed ? 1 : 0,
-              processed ? 1 : 0, cumulative, processed ? 1 : 0, order.order_id).run();
+          if (!Number.isSafeInteger(amount) || amount <= 0) return json({ received: true });
+          // Upsert by provider refund ID: repeated/out-of-order webhook deliveries
+          // update one record rather than adding the same refund more than once.
+          await env.DB.prepare(`INSERT INTO refund_events (refund_id, order_id, amount_minor, status)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(refund_id) DO UPDATE SET
+              order_id = excluded.order_id,
+              amount_minor = excluded.amount_minor,
+              status = excluded.status,
+              updated_at = CURRENT_TIMESTAMP`)
+            .bind(refund.id, order.order_id, amount, status).run();
+          await env.DB.prepare(`UPDATE orders SET
+            razorpay_refund_id = ?,
+            refunded_amount_minor = (SELECT COALESCE(SUM(amount_minor), 0) FROM refund_events WHERE order_id = ? AND status = 'processed'),
+            refund_status = CASE
+              WHEN EXISTS (SELECT 1 FROM refund_events WHERE order_id = ? AND status = 'pending') THEN 'pending'
+              WHEN EXISTS (SELECT 1 FROM refund_events WHERE order_id = ? AND status = 'failed') THEN 'failed'
+              WHEN EXISTS (SELECT 1 FROM refund_events WHERE order_id = ? AND status = 'processed') THEN 'processed'
+              ELSE 'none' END,
+            payment_status = CASE
+              WHEN (SELECT COALESCE(SUM(amount_minor), 0) FROM refund_events WHERE order_id = ? AND status = 'processed') >= amount_minor THEN 'refunded'
+              WHEN (SELECT COALESCE(SUM(amount_minor), 0) FROM refund_events WHERE order_id = ? AND status = 'processed') > 0 THEN 'partially_refunded'
+              ELSE payment_status END,
+            updated_at = CURRENT_TIMESTAMP
+            WHERE order_id = ?`)
+            .bind(refund.id, order.order_id, order.order_id, order.order_id, order.order_id, order.order_id, order.order_id, order.order_id).run();
         }
       }
     }
