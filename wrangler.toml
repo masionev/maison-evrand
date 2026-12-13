@@ -1,3 +1,10 @@
 name = "maison-evrand"
 compatibility_date = "2026-12-13"
 pages_build_output_dir = "./out"
+
+# Keep the orders database available to Pages Preview deployments only.
+# Production remains unchanged until explicitly approved.
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "maison-evrand-orders"
+database_id = "7f24586b-e7a7-41f1-8914-4d5b1414d015"
