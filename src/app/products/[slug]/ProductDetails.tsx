@@ -46,7 +46,7 @@ export default function ProductDetails({ product }: { product: Product }) {
         <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.1 }} className="flex flex-col justify-center">
           <p className="text-[9px] tracking-[0.26em] text-[#C4AD89]">{product.category}</p>
           <h1 className="mt-5 font-serif text-5xl leading-[1.02] md:text-6xl">{product.name}</h1>
-          <p className="mt-5 font-serif text-2xl tracking-wide">{displayPrice}</p>
+          <p className="mt-5 font-serif text-2xl tracking-wide lining-nums tabular-nums">{displayPrice}</p>
           <p className="mt-7 max-w-lg text-sm leading-8 text-[#22221F]/70">{product.description}</p>
 
           <div className="mt-8 grid gap-6 border-y border-[#C4AD89] py-6">
