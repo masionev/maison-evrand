@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Product } from "@/lib/store";
+import { money, Product } from "@/lib/store";
 import StoreHeader from "@/components/StoreHeader";
 
 const SUPPORT_EMAIL = "maison.evrand.support@gmail.com";
@@ -30,7 +30,7 @@ export default function ProductDetails({ product }: { product: Product }) {
 
   const subject = encodeURIComponent(`Enquiry — ${product.name}`);
   const body = encodeURIComponent(
-    `Hello Maison Évrand,\n\nI am interested in ${product.name}.\nPreferred size: ${size || "To discuss"}\nSelected colour: ${colour} (subject to supplier availability)\nQuantity: ${quantity}\nDelivery country: \n\nPlease confirm exact specifications, current availability, complete price and delivery estimate.\n\nThank you.`
+    `Hello Maison Évrand,\n\nI am interested in ${product.name}.\nPreferred size: ${size || "To discuss"}\nSelected colour: ${colour} (subject to supplier availability)\nQuantity: ${quantity}\nDelivery country: \n\nPlease confirm exact specifications, current availability and delivery estimate. The listed product price is {money(product.price)} USD.\n\nThank you.`
   );
   const enquiryLink = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
 
@@ -45,7 +45,7 @@ export default function ProductDetails({ product }: { product: Product }) {
         <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.1 }} className="flex flex-col justify-center">
           <p className="text-[9px] tracking-[0.26em] text-[#C4AD89]">{product.category}</p>
           <h1 className="mt-5 font-serif text-5xl leading-[1.02] md:text-6xl">{product.name}</h1>
-          <p className="mt-5 text-[9px] tracking-[0.2em] text-[#22221F]/65">PRICE & AVAILABILITY ON ENQUIRY</p>
+          <p className="mt-5 font-serif text-2xl tracking-wide">{money(product.price)} USD</p>
           <p className="mt-7 max-w-lg text-sm leading-8 text-[#22221F]/70">{product.description}</p>
 
           <div className="mt-8 grid gap-6 border-y border-[#C4AD89] py-6">
