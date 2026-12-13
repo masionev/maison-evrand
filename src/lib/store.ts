@@ -31,13 +31,6 @@ export const products: Product[] = [
     image: "/images/s8JEs1JQikF7Opo8tls4WieSL9k.png", price: 0, currency: "USD",
     description: "A clean foundation for modern dressing. Request the full measurement chart, fabric details and availability.",
     sizes: ["XS", "S", "M", "L", "XL", "XXL"]
-  },
-  {
-    id: "shirt-001", slug: "essential-dress-shirt",
-    name: "The Essential Shirt", category: "WARDROBE ESSENTIALS",
-    image: "/images/Q68DoS2Q0oEVF0OovMs0aJHhXg.png", price: 0, currency: "USD",
-    description: "An understated everyday essential. Request exact product details, sizing guidance and availability.",
-    sizes: ["XS", "S", "M", "L", "XL", "XXL"]
   }
 ];
 
