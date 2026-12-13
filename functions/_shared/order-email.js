@@ -30,7 +30,7 @@ export async function sendOrderConfirmationOnce(env, orderId) {
       method: "POST",
       headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json",
         "Idempotency-Key": "maison-evrand-order-confirmation-" + order.order_id },
-      body: JSON.stringify({ from: env.RESEND_FROM_EMAIL, to: [order.customer_email], cc: ["maison.evrand@gmail.com"], reply_to: SUPPORT_EMAIL,
+      body: JSON.stringify({ from: env.RESEND_FROM_EMAIL, to: [order.customer_email],  reply_to: SUPPORT_EMAIL,
         subject: "Maison Évrand — payment confirmed (" + order.order_id + ")", html }),
       signal: AbortSignal.timeout(15000),
     });
