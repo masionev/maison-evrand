@@ -15,7 +15,6 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Maison Évrand | Considered Menswear",
   description: "Discover Maison Évrand: considered menswear shaped by the traditions of tailoring, with a focus on fit, quality and accessible luxury.",
-  metadataBase: new URL("https://maison-evrand.vercel.app"),
   openGraph: {
     title: "Maison Évrand | Considered Menswear",
     description: "The art of dressing well. Discover considered menswear from Maison Évrand.",
