@@ -10,3 +10,16 @@ CREATE TABLE IF NOT EXISTS checkout_rate_limits (
 );
 CREATE INDEX IF NOT EXISTS idx_checkout_rate_limits_ip_created
   ON checkout_rate_limits (ip_hash, created_at DESC);
+
+-- Keep every refund independently so webhook retries cannot count the same
+-- refund twice and older events cannot overwrite newer refund state.
+CREATE TABLE IF NOT EXISTS refund_events (
+  refund_id TEXT PRIMARY KEY,
+  order_id TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+  status TEXT NOT NULL CHECK (status IN ('pending', 'processed', 'failed')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_refund_events_order_status
+  ON refund_events (order_id, status);
