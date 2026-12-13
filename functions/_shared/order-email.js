@@ -9,7 +9,7 @@ export async function sendOrderConfirmationOnce(env, orderId) {
   const order = await env.DB.prepare(`SELECT order_id, customer_name, customer_email, items_json, amount_minor, currency, confirmation_email_status
     FROM orders WHERE order_id = ?`).bind(orderId).first();
   if (!order || order.confirmation_email_status === "sent") return { sent: false, reason: "already_sent_or_missing" };
-  const claim = await env.DB.prepare(`UPDATE orders SET confirmation_email_status = 'sending'
+  const claim = await env.DB.prepare(`UPDATE orders SET confirmation_email_status = 'sending', updated_at = CURRENT_TIMESTAMP
     WHERE order_id = ? AND confirmation_email_status IN ('pending', 'failed')`).bind(orderId).run();
   if (claim.meta?.changes !== 1) return { sent: false, reason: "already_in_progress" };
   let items = [];
@@ -28,7 +28,8 @@ export async function sendOrderConfirmationOnce(env, orderId) {
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+      headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json",
+        "Idempotency-Key": "maison-evrand-order-confirmation-" + order.order_id },
       body: JSON.stringify({ from: env.RESEND_FROM_EMAIL, to: [order.customer_email], reply_to: SUPPORT_EMAIL,
         subject: "Maison Évrand — payment confirmed (" + order.order_id + ")", html }),
       signal: AbortSignal.timeout(15000),
