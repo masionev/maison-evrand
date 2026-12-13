@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { products } from "@/lib/store";
+import { money, products } from "@/lib/store";
 import StoreHeader from "@/components/StoreHeader";
 
 const heroImage = "/images/MyVHnICXPHgtEWdUiKtp6EE7og.png";
@@ -49,7 +49,7 @@ export default function Home() {
                   <div>
                     <p className="mb-2 text-[8px] tracking-[0.2em] text-[#C4AD89]">{product.category}</p>
                     <h3 className="font-serif text-2xl">{product.name}</h3>
-                    <p className="mt-2 text-[9px] tracking-[0.12em] text-[#22221F]/70">DETAILS ON ENQUIRY</p>
+                    <p className="mt-2 text-sm tracking-[0.08em] text-[#22221F]/80">{money(product.price)} USD</p>
                   </div>
                 </div>
               </Link>
