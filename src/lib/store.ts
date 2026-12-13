@@ -4,7 +4,7 @@ export type Product = {
   name: string;
   category: string;
   image: string;
-  price: number; // Keep at 0 until supplier cost, fulfilment and retail price are verified.
+  price: number; // Approved displayed retail price in USD.
   currency: "USD";
   description: string;
   sizes: string[];
@@ -38,5 +38,5 @@ export type CartLine = { productId: string; size: string; colour: string; quanti
 
 export const money = (price: number) =>
   price > 0
-    ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price)
+    ? `USD ${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price)}`
     : "Price on enquiry";
