@@ -1,0 +1,79 @@
+const CATALOG = {
+  "suit-001": { name: "The Signature Suit", price: 14999 },
+  "blazer-001": { name: "The Évrand Blazer", price: 9999 },
+  "trouser-001": { name: "The Straight Trouser", price: 6999 },
+};
+const SIZES = new Set(["XS", "S", "M", "L", "XL", "XXL"]);
+const COLOURS = new Set(["Black", "Midnight Navy", "Charcoal"]);
+const COUNTRIES = new Set(["US", "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+}
+function clean(value, max) { return typeof value === "string" ? value.trim().slice(0, max) : ""; }
+export async function onRequestPost({ request, env }) {
+  const origin = request.headers.get("Origin");
+  if (origin && origin !== new URL(request.url).origin) return json({ error: "Request origin could not be verified." }, 403);
+  if (!env.DB || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ error: "Secure checkout is not configured yet. Please contact customer support." }, 503);
+  const raw = await request.text();
+  if (raw.length > 16000) return json({ error: "Checkout details are too large." }, 413);
+  let body;
+  try { body = JSON.parse(raw); } catch { return json({ error: "Please check your checkout details." }, 400); }
+  const customer = {
+    name: clean(body?.customer?.name, 100),
+    email: clean(body?.customer?.email, 254).toLowerCase(),
+    phone: clean(body?.customer?.phone, 30),
+    address1: clean(body?.customer?.address1, 150),
+    address2: clean(body?.customer?.address2, 150),
+    city: clean(body?.customer?.city, 100),
+    region: clean(body?.customer?.region, 100),
+    postal: clean(body?.customer?.postal, 30),
+    country: clean(body?.customer?.country, 2).toUpperCase(),
+  };
+  if (customer.name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) || customer.phone.length < 7 || customer.address1.length < 3 || customer.city.length < 2 || customer.postal.length < 2 || !COUNTRIES.has(customer.country)) {
+    return json({ error: "Enter a valid name, email, phone number and complete delivery address in a supported US or European country." }, 400);
+  }
+  if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 10) return json({ error: "Your shopping bag is empty or contains too many items." }, 400);
+  const items = [];
+  let amount = 0;
+  for (const line of body.items) {
+    const product = CATALOG[line?.productId];
+    const size = clean(line?.size, 5);
+    const colour = clean(line?.colour, 30);
+    const quantity = Number(line?.quantity);
+    if (!product || !SIZES.has(size) || !COLOURS.has(colour) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+      return json({ error: "One or more items in your bag are invalid. Please return to your bag and check the selections." }, 400);
+    }
+    amount += product.price * quantity;
+    items.push({ productId: line.productId, name: product.name, size, colour, quantity, unitPriceMinor: product.price });
+  }
+  if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 2000000) return json({ error: "The order total is outside the permitted range." }, 400);
+  const internalOrderId = crypto.randomUUID();
+  const receipt = "ME" + internalOrderId.replace(/-/g, "").slice(0, 32);
+  let gatewayOrder;
+  try {
+    const gatewayResponse = await fetch("https://api.razorpay.com/v1/orders", {
+      method: "POST",
+      headers: {
+        "Authorization": "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ amount, currency: "USD", receipt, notes: { maison_order_id: internalOrderId } }),
+      signal: AbortSignal.timeout(20000),
+    });
+    gatewayOrder = await gatewayResponse.json();
+    if (!gatewayResponse.ok || !gatewayOrder?.id || gatewayOrder.amount !== amount || gatewayOrder.currency !== "USD") {
+      return json({ error: "The payment provider could not create your order. No payment has been taken. Please try again or contact support." }, 502);
+    }
+    await env.DB.prepare(`INSERT INTO orders (
+      order_id, razorpay_order_id, customer_name, customer_email, customer_phone,
+      address_line1, address_line2, city, state_region, postal_code, country_code,
+      amount_minor, currency, items_json, payment_status, fulfilment_status, refund_status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'USD', ?, 'created', 'pending', 'none')`)
+      .bind(internalOrderId, gatewayOrder.id, customer.name, customer.email, customer.phone,
+        customer.address1, customer.address2 || null, customer.city, customer.region || null,
+        customer.postal, customer.country, amount, JSON.stringify(items)).run();
+  } catch {
+    return json({ error: "We could not safely save this order. No payment should be attempted. Please contact customer support." }, 503);
+  }
+  return json({ ok: true, order_id: gatewayOrder.id, amount, currency: "USD", key_id: env.RAZORPAY_KEY_ID });
+}

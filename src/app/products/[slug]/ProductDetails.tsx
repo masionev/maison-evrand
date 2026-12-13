@@ -14,25 +14,26 @@ export default function ProductDetails({ product }: { product: Product }) {
   const [colour, setColour] = useState("Black");
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [sizeError, setSizeError] = useState("");
   const displayPrice = `${product.price.toFixed(2)} USD`;
 
   const addToBag = () => {
+    if (!size) { setSizeError("Please select a size before adding this piece to your bag."); return; }
+    setSizeError("");
     try {
       const saved = JSON.parse(localStorage.getItem(BAG_KEY) || "[]");
       const lines = Array.isArray(saved) ? saved : [];
-      lines.push({ productId: product.id, size: size.trim(), colour, quantity });
+      const existing = lines.find((line: { productId?: string; size?: string; colour?: string }) => line.productId === product.id && line.size === size && line.colour === colour);
+      if (existing) existing.quantity = Math.min(10, (Number(existing.quantity) || 0) + quantity);
+      else lines.push({ productId: product.id, size, colour, quantity });
       localStorage.setItem(BAG_KEY, JSON.stringify(lines));
       window.dispatchEvent(new Event("maison-bag-updated"));
       setAdded(true);
-    } catch {
-      setAdded(false);
-    }
+    } catch { setAdded(false); }
   };
 
   const subject = encodeURIComponent(`Enquiry — ${product.name}`);
-  const body = encodeURIComponent(
-    `Hello Maison Évrand,\n\nI am interested in ${product.name}.\nPreferred size: ${size || "To discuss"}\nSelected colour: ${colour} (subject to supplier availability)\nQuantity: ${quantity}\nDelivery country: \n\nPlease confirm exact specifications, current availability and delivery estimate. The listed product price is ${displayPrice}.\n\nThank you.`
-  );
+  const body = encodeURIComponent(`Hello Maison Évrand,\n\nI am interested in ${product.name}.\nPreferred size: ${size || "To discuss"}\nSelected colour: ${colour}\nQuantity: ${quantity}\n\nThank you.`);
   const enquiryLink = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
 
   return (
@@ -42,32 +43,25 @@ export default function ProductDetails({ product }: { product: Product }) {
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65 }}>
           <img src={product.image} alt={product.name} className="aspect-[4/5] w-full bg-[#F3EFE7] object-cover" />
         </motion.div>
-
         <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.1 }} className="flex flex-col justify-center">
           <p className="text-[9px] tracking-[0.26em] text-[#C4AD89]">{product.category}</p>
           <h1 className="mt-5 font-serif text-5xl leading-[1.02] md:text-6xl">{product.name}</h1>
           <p className="mt-5 font-serif text-2xl tracking-wide lining-nums tabular-nums">{displayPrice}</p>
           <p className="mt-7 max-w-lg text-sm leading-8 text-[#22221F]/70">{product.description}</p>
-
           <div className="mt-8 grid gap-6 border-y border-[#C4AD89] py-6">
-            <div><label htmlFor="preferred-size" className="text-[9px] tracking-[0.18em]">SELECT SIZE</label><select id="preferred-size" value={size} onChange={e => setSize(e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"><option value="">Choose a size</option>{product.sizes.map(option => <option key={option} value={option}>{option}</option>)}</select></div>
+            <div><label htmlFor="preferred-size" className="text-[9px] tracking-[0.18em]">SELECT SIZE</label><select id="preferred-size" value={size} onChange={e => { setSize(e.target.value); setSizeError(""); }} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"><option value="">Choose a size</option>{product.sizes.map(option => <option key={option} value={option}>{option}</option>)}</select>{sizeError && <p role="alert" className="mt-2 text-xs text-red-800">{sizeError}</p>}</div>
             <fieldset><legend className="text-[9px] tracking-[0.18em]">SELECT COLOUR</legend><div className="mt-3 flex flex-wrap gap-3">{[{name:"Black",hex:"#171717"},{name:"Midnight Navy",hex:"#18243A"},{name:"Charcoal",hex:"#454545"}].map(option => <button key={option.name} type="button" onClick={() => setColour(option.name)} aria-pressed={colour === option.name} aria-label={option.name} title={option.name} className={`flex items-center gap-2 border px-3 py-2 text-xs transition ${colour === option.name ? "border-[#22221F] bg-white/60" : "border-transparent"}`}><span className="h-5 w-5 rounded-full border border-black/15" style={{backgroundColor:option.hex}}/><span>{option.name}</span>{colour === option.name && <span aria-hidden="true">✓</span>}</button>)}</div></fieldset>
             <div className="max-w-[140px]"><label htmlFor="quantity" className="text-[9px] tracking-[0.18em]">QUANTITY</label><input id="quantity" type="number" min="1" max="10" value={quantity} onChange={e => setQuantity(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"/></div>
           </div>
-          <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Your size and colour are preferences only. We will confirm the supplier's actual options before accepting an order.</p>
-
+          <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Please note: your selected size and colour are checked against fulfilment availability after your order is received.</p>
           <button type="button" onClick={addToBag} className="mt-7 w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.22em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">ADD TO SHOPPING BAG</button>
-          {added && <p role="status" className="mt-3 text-sm text-[#22221F]">Added to your enquiry bag. <Link href="/bag" className="underline underline-offset-4">View bag</Link></p>}
+          {added && <p role="status" className="mt-3 text-sm">Added to your shopping bag. <Link href="/bag" className="underline underline-offset-4">View bag</Link></p>}
           <a href={enquiryLink} className="mt-4 block w-full border border-[#22221F] px-7 py-4 text-center text-[9px] tracking-[0.22em] transition hover:bg-[#C4AD89]">ENQUIRE ABOUT THIS PIECE ↗</a>
-
           <div className="mt-8 border-t border-[#C4AD89] pt-6">
             <p className="text-[9px] tracking-[0.22em]">BEFORE YOU ORDER</p>
-            <p className="mt-3 text-sm leading-7 text-[#22221F]/70">This is a collection preview, not a confirmed in-stock item. We verify the exact supplier garment, fabric composition, measurements, available colours, stock, total price and delivery to your country before accepting an order. No payment is taken on this page.</p>
+            <p className="mt-3 text-sm leading-7 text-[#22221F]/70">Orders are subject to payment verification and fulfilment availability. If the selected item cannot be supplied, our team will contact you and arrange the appropriate refund through the original payment method, subject to applicable law and payment-provider processing.</p>
           </div>
-          <div className="mt-7 text-xs leading-7 text-[#22221F]/70">
-            <p>Customer support: <a className="underline underline-offset-4" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></p>
-            <Link href="/policies/shipping" className="mt-2 inline-block underline underline-offset-4">Shipping information</Link>
-          </div>
+          <div className="mt-7 text-xs leading-7 text-[#22221F]/70"><p>Customer support: <a className="underline underline-offset-4" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></p><Link href="/policies/shipping" className="mt-2 inline-block underline underline-offset-4">Shipping information</Link></div>
         </motion.section>
       </div>
     </main>
