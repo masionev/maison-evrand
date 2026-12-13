@@ -6,6 +6,25 @@ import { CartLine, money, products } from "@/lib/store";
 import StoreHeader from "@/components/StoreHeader";
 
 const BAG_KEY = "maison-evrand-enquiry-bag";
+
+const COLOURS = ["Black", "Midnight Navy", "Charcoal"];
+function normaliseBag(value: unknown): CartLine[] {
+  if (!Array.isArray(value)) return [];
+  const merged = new Map<string, CartLine>();
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object") continue;
+    const line = raw as Partial<CartLine>;
+    const product = products.find(item => item.id === line.productId);
+    if (!product || typeof line.size !== "string" || !product.sizes.includes(line.size) ||
+        typeof line.colour !== "string" || !COLOURS.includes(line.colour)) continue;
+    const quantity = Number(line.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1) continue;
+    const key = [product.id, line.size, line.colour].join("|");
+    const previous = merged.get(key);
+    merged.set(key, { productId: product.id, size: line.size, colour: line.colour, quantity: Math.min(10, (previous?.quantity || 0) + quantity) });
+  }
+  return Array.from(merged.values());
+}
 const COUNTRIES = [
   ["US", "United States"], ["GB", "United Kingdom"], ["CH", "Switzerland"], ["NO", "Norway"], ["IS", "Iceland"], ["AT", "Austria"], ["BE", "Belgium"], ["BG", "Bulgaria"],
   ["HR", "Croatia"], ["CY", "Cyprus"], ["CZ", "Czechia"], ["DK", "Denmark"], ["EE", "Estonia"], ["FI", "Finland"], ["FR", "France"], ["DE", "Germany"],
@@ -26,7 +45,9 @@ export default function CheckoutPage() {
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(BAG_KEY) || "[]");
-      if (Array.isArray(saved)) setLines(saved);
+      const clean = normaliseBag(saved);
+      setLines(clean);
+      if (JSON.stringify(saved) !== JSON.stringify(clean)) localStorage.setItem(BAG_KEY, JSON.stringify(clean));
     } catch { setLines([]); }
     setReady(true);
   }, []);
