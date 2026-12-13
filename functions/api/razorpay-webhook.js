@@ -54,7 +54,10 @@ export async function onRequestPost({ request, env }) {
             ON CONFLICT(refund_id) DO UPDATE SET
               order_id = excluded.order_id,
               amount_minor = excluded.amount_minor,
-              status = excluded.status,
+              status = CASE
+                WHEN refund_events.status = 'processed' THEN 'processed'
+                WHEN excluded.status = 'processed' THEN 'processed'
+                ELSE excluded.status END,
               updated_at = CURRENT_TIMESTAMP`)
             .bind(refund.id, order.order_id, amount, status).run();
           await env.DB.prepare(`UPDATE orders SET
