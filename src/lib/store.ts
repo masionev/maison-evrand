@@ -38,5 +38,5 @@ export type CartLine = { productId: string; size: string; colour: string; quanti
 
 export const money = (price: number) =>
   price > 0
-    ? `USD ${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price)}`
+    ? `${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price)} USD`
     : "Price on enquiry";
