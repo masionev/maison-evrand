@@ -6,30 +6,70 @@ import { products, money, CartLine } from "@/lib/store";
 import StoreHeader from "@/components/StoreHeader";
 
 const BAG_KEY = "maison-evrand-enquiry-bag";
+const COLOURS = ["Black", "Midnight Navy", "Charcoal"];
+
+function normaliseBag(value: unknown): CartLine[] {
+  if (!Array.isArray(value)) return [];
+  const merged = new Map<string, CartLine>();
+  for (const raw of value) {
+    if (!raw || typeof raw !== "object") continue;
+    const line = raw as Partial<CartLine>;
+    const product = products.find(item => item.id === line.productId);
+    if (!product || typeof line.size !== "string" || !product.sizes.includes(line.size) ||
+        typeof line.colour !== "string" || !COLOURS.includes(line.colour)) continue;
+    const quantity = Number(line.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1) continue;
+    const key = [product.id, line.size, line.colour].join("|");
+    const previous = merged.get(key);
+    merged.set(key, { productId: product.id, size: line.size, colour: line.colour, quantity: Math.min(10, (previous?.quantity || 0) + quantity) });
+  }
+  return Array.from(merged.values());
+}
 
 export default function BagPage() {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
+  const [storageError, setStorageError] = useState("");
 
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(BAG_KEY) || "[]");
-      if (Array.isArray(saved)) setLines(saved);
-    } catch { setLines([]); }
+      const clean = normaliseBag(saved);
+      setLines(clean);
+      if (JSON.stringify(saved) !== JSON.stringify(clean)) localStorage.setItem(BAG_KEY, JSON.stringify(clean));
+    } catch {
+      setLines([]);
+      setStorageError("Your browser could not read the saved bag. Please refresh or try another browser.");
+    }
     setReady(true);
   }, []);
 
   const enriched = useMemo(
-    () => lines.map(line => ({ ...line, product: products.find(p => p.id === line.productId) }))
-      .filter(line => line.product),
+    () => lines.map(line => ({ ...line, product: products.find(p => p.id === line.productId) })).filter(line => line.product),
     [lines]
   );
   const subtotal = enriched.reduce((sum, line) => sum + (line.product?.price || 0) * line.quantity, 0);
+
   const save = (next: CartLine[]) => {
-    setLines(next);
-    localStorage.setItem(BAG_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event("maison-bag-updated"));
+    const clean = normaliseBag(next);
+    try {
+      localStorage.setItem(BAG_KEY, JSON.stringify(clean));
+      setLines(clean);
+      setStorageError("");
+      window.dispatchEvent(new Event("maison-bag-updated"));
+    } catch {
+      setStorageError("We could not save your bag in this browser. Please enable site storage and try again.");
+    }
   };
+
+  const changeQuantity = (line: CartLine, quantity: number) => {
+    save(lines.map(item => item.productId === line.productId && item.size === line.size && item.colour === line.colour
+      ? { ...item, quantity: Math.max(1, Math.min(10, quantity)) }
+      : item));
+  };
+  const removeLine = (line: CartLine) => save(lines.filter(item =>
+    !(item.productId === line.productId && item.size === line.size && item.colour === line.colour)
+  ));
 
   return (
     <main className="min-h-screen bg-[#F3EFE7] text-[#22221F]">
@@ -37,6 +77,7 @@ export default function BagPage() {
       <section className="mx-auto max-w-6xl px-6 py-14 md:py-20">
         <p className="text-[9px] tracking-[0.25em] text-[#C4AD89]">YOUR SELECTION</p>
         <h1 className="mt-4 font-serif text-5xl md:text-6xl">Shopping Bag.</h1>
+        {storageError && <p role="alert" className="mt-6 border border-red-800/30 bg-red-50/60 p-4 text-sm text-red-900">{storageError}</p>}
         {!ready ? <p className="mt-12 text-sm">Loading your selection…</p> : !enriched.length ? (
           <div className="mt-12 border-y border-[#C4AD89] py-10">
             <p className="text-sm text-[#22221F]/70">Your shopping bag is currently empty.</p>
@@ -45,20 +86,22 @@ export default function BagPage() {
         ) : (
           <div className="mt-10 grid gap-10 md:grid-cols-[1fr_340px]">
             <div className="space-y-6">
-              {enriched.map((line, index) => (
-                <article key={`${line.productId}-${line.size}-${line.colour}-${index}`} className="flex gap-5 border-b border-[#C4AD89] pb-6">
-                  <img src={line.product!.image} alt={line.product!.name} className="h-36 w-28 object-cover" />
+              {enriched.map(line => (
+                <article key={`${line.productId}-${line.size}-${line.colour}`} className="flex flex-col gap-4 border-b border-[#C4AD89] pb-6 sm:flex-row sm:gap-5">
+                  <img src={line.product!.image} alt={line.product!.name} className="h-40 w-32 shrink-0 object-cover sm:h-36 sm:w-28" />
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
                     <div>
                       <p className="text-[9px] tracking-[0.15em] text-[#C4AD89]">{line.product!.category}</p>
                       <h2 className="mt-2 font-serif text-2xl">{line.product!.name}</h2>
-                      <p className="mt-2 text-xs text-[#22221F]/70">Size: {line.size || "Not selected"} · Colour: {line.colour} · {money(line.product!.price)}</p>
+                      <p className="mt-2 text-xs text-[#22221F]/70">Size: {line.size} · Colour: {line.colour}</p>
+                      <p className="mt-1 text-sm tabular-nums">{money(line.product!.price)} each</p>
                     </div>
-                    <div className="mt-4 flex items-center gap-3 text-xs">
-                      <button type="button" aria-label="Decrease quantity" onClick={() => save(lines.map((item, i) => i === index ? { ...item, quantity: Math.max(1, item.quantity - 1) } : item))} className="border border-[#C4AD89] px-3 py-1">−</button>
-                      <span>{line.quantity}</span>
-                      <button type="button" aria-label="Increase quantity" onClick={() => save(lines.map((item, i) => i === index ? { ...item, quantity: Math.min(10, item.quantity + 1) } : item))} className="border border-[#C4AD89] px-3 py-1">+</button>
-                      <button type="button" onClick={() => save(lines.filter((_, i) => i !== index))} className="ml-3 underline underline-offset-4">REMOVE</button>
+                    <div className="mt-4 flex flex-wrap items-center gap-3 text-xs">
+                      <button type="button" aria-label={`Decrease quantity of ${line.product!.name}`} disabled={line.quantity <= 1} onClick={() => changeQuantity(line, line.quantity - 1)} className="border border-[#C4AD89] px-3 py-2 disabled:opacity-40">−</button>
+                      <span aria-live="polite" className="min-w-5 text-center tabular-nums">{line.quantity}</span>
+                      <button type="button" aria-label={`Increase quantity of ${line.product!.name}`} disabled={line.quantity >= 10} onClick={() => changeQuantity(line, line.quantity + 1)} className="border border-[#C4AD89] px-3 py-2 disabled:opacity-40">+</button>
+                      <span className="ml-auto tabular-nums font-medium">{money(line.product!.price * line.quantity)}</span>
+                      <button type="button" onClick={() => removeLine(line)} className="w-full text-left underline underline-offset-4 sm:ml-3 sm:w-auto">REMOVE</button>
                     </div>
                   </div>
                 </article>
@@ -66,9 +109,10 @@ export default function BagPage() {
             </div>
             <aside className="h-fit border border-[#C4AD89] p-6">
               <h2 className="font-serif text-2xl">Order summary</h2>
-              <div className="mt-6 flex justify-between text-sm"><span>Subtotal</span><span className="tabular-nums">{money(subtotal)}</span></div>
-              <p className="mt-4 text-xs leading-6 text-[#22221F]/65">All prices are displayed in USD. Delivery availability and any destination charges will be confirmed in accordance with the checkout details and applicable requirements.</p>
-              <Link href="/checkout" className="mt-7 block bg-[#22221F] px-5 py-4 text-center text-[9px] tracking-[0.18em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">PROCEED TO SECURE CHECKOUT</Link>
+              <div className="mt-6 flex justify-between text-sm"><span>Items ({enriched.reduce((sum, line) => sum + line.quantity, 0)})</span><span className="tabular-nums">{money(subtotal)}</span></div>
+              <div className="mt-4 flex justify-between border-t border-[#C4AD89]/60 pt-4 font-serif text-xl"><span>Subtotal</span><span className="tabular-nums">{money(subtotal)}</span></div>
+              <p className="mt-4 text-xs leading-6 text-[#22221F]/65">Prices are displayed in USD. This is an indicative item subtotal only. We will confirm supplier availability, shipping, taxes and duties for your destination before requesting payment.</p>
+              <Link href="/checkout" className="mt-7 block bg-[#22221F] px-5 py-4 text-center text-[9px] tracking-[0.18em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">CONTINUE TO ORDER ENQUIRY</Link>
               <button type="button" onClick={() => save([])} className="mt-4 w-full text-[9px] tracking-[0.15em] underline underline-offset-4">CLEAR BAG</button>
               <Link href="/#collection" className="mt-5 block text-center text-[9px] tracking-[0.15em] underline underline-offset-4">CONTINUE SHOPPING</Link>
             </aside>
