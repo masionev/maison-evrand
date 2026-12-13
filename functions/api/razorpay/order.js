@@ -60,8 +60,8 @@ export async function onRequestPost({ request, env }) {
           customer_name: String(customer.name).slice(0, 200),
           customer_email: String(customer.email).slice(0, 200),
           customer_phone: String(customer.phone || "").slice(0, 100),
-          delivery_address: [customer.address, customer.city, customer.postalCode, customer.country].join(", ").slice(0, 500),
-          items: JSON.stringify(orderLines).slice(0, 500)
+          delivery_address: [customer.address, customer.city, customer.postalCode, customer.country].join(", ").slice(0, 250),
+          items: JSON.stringify(orderLines).slice(0, 250)
         }
       })
     });
