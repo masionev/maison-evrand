@@ -39,7 +39,7 @@ export default function Home() {
             <p className="max-w-xs text-xs leading-6 text-[#22221F]/70">A focused selection. Each piece is reviewed before it is offered.</p>
           </div>
           <div className="grid grid-cols-1 gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-            {products.slice(0, 3).map((product) => (
+            {products.map((product) => (
               <Link key={product.id} href={`/products/${product.slug}`} className="group block">
                 <div className="relative overflow-hidden bg-[#F3EFE7]">
                   <img src={product.image} alt={product.name} className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-[1.035]" />
