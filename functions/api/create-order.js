@@ -12,8 +12,20 @@ function json(data, status = 200) {
 function clean(value, max) { return typeof value === "string" ? value.trim().slice(0, max) : ""; }
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("Origin");
-  if (origin && origin !== new URL(request.url).origin) return json({ error: "Request origin could not be verified." }, 403);
+  if (!origin || origin !== new URL(request.url).origin) return json({ error: "Request origin could not be verified." }, 403);
   if (!env.DB || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ error: "Secure checkout is not configured yet. Please contact customer support." }, 503);
+  const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+  const ipHashBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clientIp));
+  const ipHash = Array.from(new Uint8Array(ipHashBytes), byte => byte.toString(16).padStart(2, "0")).join("");
+  try {
+    await env.DB.prepare("DELETE FROM checkout_rate_limits WHERE created_at < datetime('now', '-1 day')").run();
+    const recent = await env.DB.prepare("SELECT COUNT(*) AS attempts FROM checkout_rate_limits WHERE ip_hash = ? AND created_at >= datetime('now', '-15 minutes')")
+      .bind(ipHash).first();
+    if ((recent?.attempts || 0) >= 8) return json({ error: "Too many checkout attempts. Please wait a few minutes or contact support." }, 429);
+    await env.DB.prepare("INSERT INTO checkout_rate_limits (ip_hash) VALUES (?)").bind(ipHash).run();
+  } catch {
+    return json({ error: "Secure checkout protection is temporarily unavailable. Please try again later." }, 503);
+  }
   const raw = await request.text();
   if (raw.length > 16000) return json({ error: "Checkout details are too large." }, 413);
   let body;

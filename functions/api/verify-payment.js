@@ -1,3 +1,4 @@
+import { sendOrderConfirmationOnce } from "../_shared/order-email.js";
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 }
@@ -14,10 +15,12 @@ async function hmacHex(secret, message) {
 }
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("Origin");
-  if (origin && origin !== new URL(request.url).origin) return json({ error: "Request origin could not be verified." }, 403);
+  if (!origin || origin !== new URL(request.url).origin) return json({ error: "Request origin could not be verified." }, 403);
   if (!env.DB || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ error: "Payment verification is temporarily unavailable." }, 503);
+  const raw = await request.text();
+  if (raw.length > 8000) return json({ error: "Payment confirmation is too large." }, 413);
   let body;
-  try { body = await request.json(); } catch { return json({ error: "Invalid payment confirmation." }, 400); }
+  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid payment confirmation." }, 400); }
   const orderId = typeof body?.razorpay_order_id === "string" ? body.razorpay_order_id : "";
   const paymentId = typeof body?.razorpay_payment_id === "string" ? body.razorpay_payment_id : "";
   const signature = typeof body?.razorpay_signature === "string" ? body.razorpay_signature.toLowerCase() : "";
@@ -29,7 +32,11 @@ export async function onRequestPost({ request, env }) {
       .bind(orderId).first();
     if (!order) return json({ error: "We could not match this payment to an order." }, 404);
     if (order.payment_status === "paid") {
-      if (order.razorpay_payment_id === paymentId) return json({ ok: true, order_reference: order.order_id });
+      if (order.razorpay_payment_id === paymentId) {
+        await sendOrderConfirmationOnce(env, order.order_id);
+        await sendOrderConfirmationOnce(env, order.order_id);
+    return json({ ok: true, order_reference: order.order_id });
+      }
       return json({ error: "This order has already been paid using a different payment." }, 409);
     }
     const expected = await hmacHex(env.RAZORPAY_KEY_SECRET, orderId + "|" + paymentId);
