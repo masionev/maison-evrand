@@ -1,0 +1,24 @@
+name: Maison Évrand Preview Build
+on:
+  push:
+    branches:
+      - cloudflare-development
+  pull_request:
+    branches:
+      - cloudflare-development
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check Cloudflare Pages Function syntax
+        run: |
+          node --check functions/api/create-order.js
+          node --check functions/api/verify-payment.js
+      - name: Build static website
+        run: npm run build

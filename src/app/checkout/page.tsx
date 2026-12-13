@@ -7,7 +7,7 @@ import StoreHeader from "@/components/StoreHeader";
 
 const BAG_KEY = "maison-evrand-enquiry-bag";
 const COUNTRIES = [
-  ["US", "United States"], ["AT", "Austria"], ["BE", "Belgium"], ["BG", "Bulgaria"],
+  ["US", "United States"], ["GB", "United Kingdom"], ["CH", "Switzerland"], ["NO", "Norway"], ["IS", "Iceland"], ["AT", "Austria"], ["BE", "Belgium"], ["BG", "Bulgaria"],
   ["HR", "Croatia"], ["CY", "Cyprus"], ["CZ", "Czechia"], ["DK", "Denmark"],
   ["EE", "Estonia"], ["FI", "Finland"], ["FR", "France"], ["DE", "Germany"],
   ["GR", "Greece"], ["HU", "Hungary"], ["IE", "Ireland"], ["IT", "Italy"],
@@ -150,7 +150,7 @@ export default function CheckoutPage() {
               <section className="border-t border-[#C4AD89] pt-7">
                 <h2 className="font-serif text-2xl">Delivery address</h2>
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                  <label className="text-[10px] tracking-[0.12em] sm:col-span-2">COUNTRY<input required list="supported-countries" value={customer.country} onChange={e => update("country", e.target.value.toUpperCase().slice(0, 2))} placeholder="US" className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none" /><datalist id="supported-countries">{COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</datalist><span className="mt-1 block text-[10px] normal-case tracking-normal text-[#22221F]/55">Enter the two-letter country code, for example US, GB is not currently enabled, or FR.</span></label>
+                  <label className="text-[10px] tracking-[0.12em] sm:col-span-2">COUNTRY<select required autoComplete="country" value={customer.country} onChange={e => update("country", e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none">{COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
                   <label className="text-[10px] tracking-[0.12em] sm:col-span-2">ADDRESS LINE 1<input required autoComplete="address-line1" maxLength={150} value={customer.address1} onChange={e => update("address1", e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none" /></label>
                   <label className="text-[10px] tracking-[0.12em] sm:col-span-2">ADDRESS LINE 2 (OPTIONAL)<input autoComplete="address-line2" maxLength={150} value={customer.address2} onChange={e => update("address2", e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none" /></label>
                   <label className="text-[10px] tracking-[0.12em]">CITY<input required autoComplete="address-level2" maxLength={100} value={customer.city} onChange={e => update("city", e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none" /></label>
