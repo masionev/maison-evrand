@@ -44,7 +44,7 @@ export default function ProductDetails({ product }: { product: Product }) {
       <StoreHeader />
       <div className="mx-auto grid max-w-6xl gap-12 px-6 py-12 md:grid-cols-2 md:py-20">
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65 }}>
-          <img key={selectedImage} src={selectedImage} alt={`${product.name} in ${colour}`} className="aspect-[4/5] w-full bg-[#F3EFE7] object-cover" />
+          <img key={selectedImage} src={selectedImage} alt={`${product.name} in ${colour}`} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = product.image; }} className="aspect-[4/5] w-full bg-[#F3EFE7] object-cover" />
         </motion.div>
         <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.1 }} className="flex flex-col justify-center">
           <p className="text-[9px] tracking-[0.26em] text-[#C4AD89]">{product.category}</p>
