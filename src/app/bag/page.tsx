@@ -88,7 +88,7 @@ export default function BagPage() {
             <div className="space-y-6">
               {enriched.map(line => (
                 <article key={`${line.productId}-${line.size}-${line.colour}`} className="flex flex-col gap-4 border-b border-[#C4AD89] pb-6 sm:flex-row sm:gap-5">
-                  <img src={line.product!.colourImages[line.colour as "Black" | "Midnight Navy" | "Charcoal"] || line.product!.image} alt={`${line.product!.name} in ${line.colour}`} className="h-40 w-32 shrink-0 object-cover sm:h-36 sm:w-28" />
+                  <img src={line.product!.colourImages[line.colour as "Black" | "Midnight Navy" | "Charcoal"] || line.product!.image} alt={`${line.product!.name} in ${line.colour}`} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = line.product!.image; }} className="h-40 w-32 shrink-0 object-cover sm:h-36 sm:w-28" />
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
                     <div>
                       <p className="text-[9px] tracking-[0.15em] text-[#C4AD89]">{line.product!.category}</p>
