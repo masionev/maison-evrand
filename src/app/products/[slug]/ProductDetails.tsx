@@ -3,15 +3,18 @@
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Product } from "@/lib/store";
+import { Product, PRODUCT_COLOURS, ProductColour } from "@/lib/store";
 import StoreHeader from "@/components/StoreHeader";
 
 const SUPPORT_EMAIL = "maison.evrand.support@gmail.com";
 const BAG_KEY = "maison-evrand-enquiry-bag";
 
+const COLOUR_SWATCHES: Record<ProductColour, string> = { "Black": "#171717", "Midnight Navy": "#18243A", "Charcoal": "#454545" };
+
 export default function ProductDetails({ product }: { product: Product }) {
   const [size, setSize] = useState("");
-  const [colour, setColour] = useState("Black");
+  const [colour, setColour] = useState<ProductColour>("Black");
+  const selectedImage = product.colourImages[colour] || product.image;
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [sizeError, setSizeError] = useState("");
@@ -41,7 +44,7 @@ export default function ProductDetails({ product }: { product: Product }) {
       <StoreHeader />
       <div className="mx-auto grid max-w-6xl gap-12 px-6 py-12 md:grid-cols-2 md:py-20">
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65 }}>
-          <img src={product.image} alt={product.name} className="aspect-[4/5] w-full bg-[#F3EFE7] object-cover" />
+          <img key={selectedImage} src={selectedImage} alt={`${product.name} in ${colour}`} className="aspect-[4/5] w-full bg-[#F3EFE7] object-cover" />
         </motion.div>
         <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.1 }} className="flex flex-col justify-center">
           <p className="text-[9px] tracking-[0.26em] text-[#C4AD89]">{product.category}</p>
@@ -50,7 +53,7 @@ export default function ProductDetails({ product }: { product: Product }) {
           <p className="mt-7 max-w-lg text-sm leading-8 text-[#22221F]/70">{product.description}</p>
           <div className="mt-8 grid gap-6 border-y border-[#C4AD89] py-6">
             <div><label htmlFor="preferred-size" className="text-[9px] tracking-[0.18em]">SELECT SIZE</label><select id="preferred-size" value={size} onChange={e => { setSize(e.target.value); setSizeError(""); }} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"><option value="">Choose a size</option>{product.sizes.map(option => <option key={option} value={option}>{option}</option>)}</select>{sizeError && <p role="alert" className="mt-2 text-xs text-red-800">{sizeError}</p>}</div>
-            <fieldset><legend className="text-[9px] tracking-[0.18em]">SELECT COLOUR</legend><div className="mt-3 flex flex-wrap gap-3">{[{name:"Black",hex:"#171717"},{name:"Midnight Navy",hex:"#18243A"},{name:"Charcoal",hex:"#454545"}].map(option => <button key={option.name} type="button" onClick={() => setColour(option.name)} aria-pressed={colour === option.name} aria-label={option.name} title={option.name} className={`flex items-center gap-2 border px-3 py-2 text-xs transition ${colour === option.name ? "border-[#22221F] bg-white/60" : "border-transparent"}`}><span className="h-5 w-5 rounded-full border border-black/15" style={{backgroundColor:option.hex}}/><span>{option.name}</span>{colour === option.name && <span aria-hidden="true">✓</span>}</button>)}</div></fieldset>
+            <fieldset><legend className="text-[9px] tracking-[0.18em]">SELECT COLOUR</legend><div className="mt-3 flex flex-wrap gap-3">{PRODUCT_COLOURS.map(option => <button key={option} type="button" onClick={() => { setColour(option); setAdded(false); }} aria-pressed={colour === option} aria-label={option} title={option} className={`flex items-center gap-2 border px-3 py-2 text-xs transition ${colour === option.name ? "border-[#22221F] bg-white/60" : "border-transparent"}`}><span className="h-5 w-5 rounded-full border border-black/15" style={{backgroundColor:COLOUR_SWATCHES[option]}}/><span>{option}</span>{colour === option} && <span aria-hidden="true">✓</span>}</button>)}</div></fieldset>
             <div className="max-w-[140px]"><label htmlFor="quantity" className="text-[9px] tracking-[0.18em]">QUANTITY</label><input id="quantity" type="number" min="1" max="10" value={quantity} onChange={e => setQuantity(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"/></div>
           </div>
           <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Please note: your selected size and colour are checked against fulfilment availability after your order is received.</p>
