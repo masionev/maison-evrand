@@ -21,13 +21,13 @@ export const metadata: Metadata = {
     siteName: "Maison Évrand",
     title: siteTitle,
     description: siteDescription,
-    images: [{ url: "/images/MyVHnICXPHgtEWdUiKtp6EE7og.png", alt: "Maison Évrand editorial menswear campaign" }],
+    images: [{ url: "/images/Modern%20Black%20Blazer%20in%20Stone%20Courtyard.png", alt: "Maison Évrand editorial menswear campaign" }],
   },
   twitter: {
     card: "summary_large_image",
     title: siteTitle,
     description: siteDescription,
-    images: ["/images/MyVHnICXPHgtEWdUiKtp6EE7og.png"],
+    images: ["/images/Modern%20Black%20Blazer%20in%20Stone%20Courtyard.png"],
   },
 };
 
