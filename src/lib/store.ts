@@ -19,7 +19,7 @@ export const products: Product[] = [
   {
     id: "blazer-001", slug: "the-european-blazer",
     name: "The Évrand Blazer", category: "THE BLAZER EDIT",
-    image: "/images/blazer-black.webp", colourImages: { "Black": "/images/blazer-black.webp", "Midnight Navy": "/images/blazer-midnight-navy.webp", "Charcoal": "/images/blazer-charcoal.webp" }, price: 99.99, currency: "USD",
+    image: "/images/blazer-black.webp", colourImages: { "Black": "/images/blazer-black.webp", "Midnight Navy": "/images/Moody%20Navy%20Suit%20Portrait.png", "Charcoal": "/images/blazer-charcoal.webp" }, price: 99.99, currency: "USD",
     description: "A versatile layer for a more considered wardrobe. Request exact fabric, fit guidance and current availability.",
     sizes: ["XS", "S", "M", "L", "XL", "XXL"]
   },
