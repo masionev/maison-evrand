@@ -2,7 +2,7 @@ import Link from "next/link";
 import { money, products } from "@/lib/store";
 import StoreHeader from "@/components/StoreHeader";
 
-const heroImage = "/images/hero-black-blazer.webp";
+const heroImage = "/images/Modern%20Black%20Blazer%20in%20Stone%20Courtyard.png";
 const campaignImage = "/images/ru3TLvsy0HT80IXNLyWVMbbqbs.png";
 
 export default function Home() {
