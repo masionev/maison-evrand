@@ -2,7 +2,7 @@ import Link from "next/link";
 import { money, products } from "@/lib/store";
 import StoreHeader from "@/components/StoreHeader";
 
-const heroImage = "/images/blazer-black.webp";
+const heroImage = "/images/hero-black-blazer.webp";
 const campaignImage = "/images/ru3TLvsy0HT80IXNLyWVMbbqbs.png";
 
 export default function Home() {
@@ -11,7 +11,7 @@ export default function Home() {
       <StoreHeader />
 
       <section className="relative flex min-h-[690px] items-end overflow-hidden bg-[#22221F] md:min-h-[94svh]">
-        <img src={heroImage} alt="Maison Évrand black tailored blazer" className="absolute inset-0 h-full w-full object-cover object-center" />
+        <img src={heroImage} alt="Maison Évrand black tailored blazer in a European stone courtyard" className="absolute inset-0 h-full w-full object-cover object-center" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#22221F]/65 via-[#22221F]/25 to-[#22221F]/10" />
         <div className="relative z-10 mx-auto w-full max-w-[1600px] px-6 pb-20 pt-44 text-[#F3EFE7] md:px-16 md:pb-28">
           <p className="mb-6 text-[9px] tracking-[0.34em] text-[#F3EFE7]/75">MAISON ÉVRAND&nbsp; / &nbsp;THE ART OF DRESSING WELL</p>
