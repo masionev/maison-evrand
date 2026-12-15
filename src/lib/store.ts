@@ -17,21 +17,21 @@ export const PRODUCT_COLOURS: ProductColour[] = ["Black", "Midnight Navy", "Char
 
 export const products: Product[] = [
   {
-    id: "suit-001", slug: "signature-tailored-suit",
+    id: "blazer-001", slug: "the-european-blazer",
     name: "The Évrand Blazer", category: "THE BLAZER EDIT",
     image: "/images/blazer-black.webp", colourImages: { "Black": "/images/blazer-black.webp", "Midnight Navy": "/images/blazer-midnight-navy.webp", "Charcoal": "/images/blazer-charcoal.webp" }, price: 99.99, currency: "USD",
     description: "A versatile layer for a more considered wardrobe. Request exact fabric, fit guidance and current availability.",
     sizes: ["XS", "S", "M", "L", "XL", "XXL"]
   },
   {
-    id: "blazer-001", slug: "the-european-blazer",
+    id: "trouser-001", slug: "refined-tailored-trouser",
     name: "The Straight Trouser", category: "TAILORED SEPARATES",
     image: "/images/trousers-black.webp", colourImages: { "Black": "/images/trousers-black.webp", "Midnight Navy": "/images/trousers-midnight-navy.webp", "Charcoal": "/images/trousers-charcoal.webp" }, price: 69.99, currency: "USD",
     description: "A clean foundation for modern dressing. Request the full measurement chart, fabric details and availability.",
     sizes: ["XS", "S", "M", "L", "XL", "XXL"]
   },
   {
-    id: "trouser-001", slug: "refined-tailored-trouser",
+    id: "suit-001", slug: "signature-tailored-suit",
     name: "The Signature Suit", category: "FORMAL TAILORING",
     image: "/images/suit-black.webp", colourImages: { "Black": "/images/suit-black.webp", "Midnight Navy": "/images/suit-midnight-navy.webp", "Charcoal": "/images/suit-charcoal.webp" }, price: 149.99, currency: "USD",
     description: "A considered silhouette for formal occasions. Request verified fabric details, measurements and current availability.",
