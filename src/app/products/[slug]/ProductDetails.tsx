@@ -78,9 +78,10 @@ export default function ProductDetails({ product }: { product: Product }) {
     const title = String(data.get("reviewTitle") || "").trim();
     const comment = String(data.get("comment") || "").trim();
     const orderReference = String(data.get("orderReference") || "").trim();
+    const publishPermission = data.get("publishPermission") === "on";
     if (!reviewer || !email || !rating || !comment) return;
     const subject = encodeURIComponent("Customer review — " + product.name);
-    const body = encodeURIComponent("Product: " + product.name + "\nRating: " + rating + "/5\nName: " + reviewer + "\nEmail: " + email + "\nOrder reference (optional): " + (orderReference || "Not provided") + "\nReview title: " + (title || "Not provided") + "\n\nComment:\n" + comment + "\n\nPlease review this submission for authenticity and permission before publishing.");
+    const body = encodeURIComponent("Product: " + product.name + "\nRating: " + rating + "/5\nName: " + reviewer + "\nEmail: " + email + "\nOrder reference (optional): " + (orderReference || "Not provided") + "\nReview title: " + (title || "Not provided") + "\nPermission to publish: " + (publishPermission ? "Yes" : "No") + "\n\nComment:\n" + comment + "\n\nVerify purchase claims and publish only with permission.");
     window.location.href = "mailto:" + SUPPORT_EMAIL + "?subject=" + subject + "&body=" + body;
   }}>
     <div><label htmlFor="review-rating" className="text-[9px] tracking-[0.18em]">YOUR RATING</label><select id="review-rating" name="rating" required defaultValue="" className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"><option value="" disabled>Select a rating</option><option value="5">5 — Excellent</option><option value="4">4 — Very good</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></div>
@@ -88,6 +89,7 @@ export default function ProductDetails({ product }: { product: Product }) {
     <div><label htmlFor="review-order" className="text-[9px] tracking-[0.18em]">ORDER REFERENCE (OPTIONAL)</label><input id="review-order" name="orderReference" maxLength={80} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none" placeholder="Helps us verify a purchase" /></div>
     <div><label htmlFor="review-title" className="text-[9px] tracking-[0.18em]">REVIEW TITLE (OPTIONAL)</label><input id="review-title" name="reviewTitle" maxLength={100} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none" placeholder="Summarise your experience" /></div>
     <div><label htmlFor="review-comment" className="text-[9px] tracking-[0.18em]">YOUR REVIEW</label><textarea id="review-comment" name="comment" required minLength={10} maxLength={2000} rows={5} className="mt-2 w-full resize-y border border-[#C4AD89] bg-white/30 p-3 text-sm leading-6 outline-none" placeholder="Share your honest experience with the fit, fabric, finish or service." /></div>
+    <label className="flex items-start gap-3 text-xs leading-6 text-[#22221F]/70"><input type="checkbox" name="publishPermission" className="mt-1 accent-[#22221F]" />I give Maison Évrand permission to publish my review with my chosen display name. My email address will not be shown.</label>
     <button type="submit" className="w-full bg-[#22221F] px-6 py-4 text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">SUBMIT REVIEW</button>
     <p className="text-[11px] leading-6 text-[#22221F]/60">Your email address is used only to follow up on this submission and is not displayed publicly. Reviews are checked before publication. Submitting a review opens your email app; it is not published automatically. Please do not include sensitive personal information.</p>
   </form>
