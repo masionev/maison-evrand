@@ -10,7 +10,7 @@ type Policy = {
 const policies: Record<string, Policy> = {
   shipping: {
     title: "Shipping & Delivery",
-    notice: "Draft policy — destination rates, fulfilment partners and delivery estimates must be verified before accepting payment.",
+    notice: "Delivery options, estimated timelines and any applicable shipping charges are confirmed for your destination before payment.",
     sections: [
       { heading: "Order verification", text: "A product enquiry is not a confirmed order. Before payment, Maison Évrand will check the requested product, size, colour, supplier availability, destination service and final delivery cost. Payment instructions are provided only after these details have been confirmed with the customer." },
       { heading: "Production and dispatch", text: "Some items may be prepared after an order is confirmed. Production time is separate from transit time and depends on the product, fulfilment partner and destination. We will communicate the available estimate before the customer proceeds with payment." },
@@ -22,7 +22,7 @@ const policies: Record<string, Policy> = {
   },
   returns: {
     title: "Returns & Refunds",
-    notice: "Draft policy — final terms must be checked against the consumer laws that apply in each sales destination.",
+    notice: "Your mandatory consumer rights remain protected. Contact our support team for help with returns, damaged items or refunds.",
     sections: [
       { heading: "Before ordering", text: "Please review the product description, available measurements, colour information and verified order details before making payment. Our team will answer product questions during the enquiry and verification process." },
       { heading: "Damaged, defective or incorrect items", text: "If an item arrives damaged, defective or materially different from the confirmed order, contact maison.evrand.support@gmail.com. Include your order reference, a description of the issue and clear photographs of the item and packaging where practical. We will review the issue and explain the available remedy." },
@@ -33,7 +33,7 @@ const policies: Record<string, Policy> = {
   },
   cancellation: {
     title: "Cancellation Policy",
-    notice: "Draft policy — review against the laws applicable to each customer before launch.",
+    notice: "Contact our support team as soon as possible if you need to cancel. Any cancellation rights provided by applicable law remain unaffected.",
     sections: [
       { heading: "Enquiries are not orders", text: "Submitting a product enquiry does not create a purchase contract and does not trigger a payment." },
       { heading: "After payment", text: "Once a customer has approved the verified order and payment has been collected, contact maison.evrand.support@gmail.com as soon as possible to request a cancellation. Whether an order can be stopped may depend on its production and dispatch status." },
@@ -43,21 +43,21 @@ const policies: Record<string, Policy> = {
   },
   privacy: {
     title: "Privacy Policy",
-    notice: "Draft policy — the legal identity and address of the data controller, retention periods and provider list must be completed before launch.",
+    notice: "This policy explains what customer information is used for, when it may be shared with service providers and how to contact us about privacy.",
     sections: [
       { heading: "Information we may collect", text: "During an enquiry or order, we may receive a customer's name, email address, phone number, delivery address, requested products, size and colour selections, order details and correspondence. Technical information such as browser and device data may also be processed to operate and secure the website." },
       { heading: "How information is used", text: "Customer information is used to respond to enquiries, verify product and delivery availability, process approved orders and payments, arrange fulfilment, provide support, prevent fraud, maintain website security and meet legal obligations." },
       { heading: "Service providers", text: "Information needed for an approved order may be shared with payment processors, fulfilment partners, shipping carriers, website hosting providers and other service providers. Those providers process information to provide their services or as otherwise permitted by law." },
       { heading: "Payments", text: "Card and payment credentials are handled by the payment provider. Maison Évrand does not intend to receive or store full card details." },
-      { heading: "Retention and security", text: "Information should be retained only for as long as reasonably necessary for the purposes described above, including accounting, legal and dispute-resolution requirements. Reasonable technical and organisational safeguards should be used to protect it." },
-      { heading: "Privacy rights and contact", text: "Depending on location, customers may have rights to access, correct, delete, restrict or object to certain processing of their personal information. Contact maison.evrand.support@gmail.com to submit a privacy request. The final published policy must identify the legal data controller and any legally required contact details." },
+      { heading: "Retention and security", text: "We retain customer information only for as long as reasonably necessary for the purposes described in this policy, including order administration, accounting, legal compliance and dispute resolution. We use reasonable technical and organisational safeguards to protect customer information." },
+      { heading: "Privacy rights and contact", text: "Depending on location, customers may have rights to access, correct, delete, restrict or object to certain processing of their personal information. Contact maison.evrand.support@gmail.com to submit a privacy request. Where privacy law requires additional information about the data controller or a local representative, that information will be provided to customers in the applicable jurisdiction." },
     ],
   },
   terms: {
     title: "Terms & Conditions",
-    notice: "Draft policy — the legal seller name, business address, governing law and other mandatory seller disclosures must be completed before accepting orders.",
+    notice: "These terms explain how product enquiries are checked and how an order is confirmed before payment.",
     sections: [
-      { heading: "About Maison Évrand", text: "Maison Évrand is a menswear brand. Maison Évrand is the customer-facing brand name used throughout this website and customer communications. Before paid orders are accepted, this page must also include any seller identity, geographic address, registration details and consumer contact information required by the laws that apply to the business and customer. Those legal details have not been supplied and must not be guessed." },
+      { heading: "About Maison Évrand", text: "Maison Évrand is the customer-facing name of this menswear brand and is used throughout this website and customer communications. Customer support is available at maison.evrand.support@gmail.com. Any legally required seller identity, business address and registration disclosures will be provided as required for the customer’s location before a paid order is accepted." },
       { heading: "Enquiries and order acceptance", text: "A product enquiry is a request for information, not an offer accepted by Maison Évrand and not a confirmed purchase. We first verify product specifications, size and colour availability, supplier stock, delivery options and the full price. A purchase proceeds only after the customer has reviewed and accepted those details and receives payment instructions." },
       { heading: "Product information and pricing", text: "We aim to describe products and display images, measurements, colours and prices accurately. Images may be illustrative and actual colours may vary by screen. Supplier specifications and availability are confirmed before an order is accepted. Any final price, delivery charge, tax or duty treatment will be communicated before payment." },
       { heading: "Payment and fulfilment", text: "Payments, when requested after order verification, are processed through the stated payment provider. After payment, the order is reviewed and manually placed with the fulfilment partner. If the confirmed item cannot be supplied or delivered, Maison Évrand will contact the customer and arrange an appropriate remedy, subject to applicable law." },
