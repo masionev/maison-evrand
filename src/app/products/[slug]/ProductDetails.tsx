@@ -62,7 +62,7 @@ export default function ProductDetails({ product }: { product: Product }) {
           <a href={enquiryLink} className="mt-4 block w-full border border-[#22221F] px-7 py-4 text-center text-[9px] tracking-[0.22em] transition hover:bg-[#C4AD89]">ENQUIRE ABOUT THIS PIECE ↗</a>
           <div className="mt-8 border-t border-[#C4AD89] pt-6">
             <p className="text-[9px] tracking-[0.22em]">BEFORE YOU ORDER</p>
-            <p className="mt-3 text-sm leading-7 text-[#22221F]/70">Orders are subject to payment verification and fulfilment availability. If the selected item cannot be supplied, our team will contact you and arrange the appropriate refund through the original payment method, subject to applicable law and payment-provider processing.</p>
+            <p className="mt-3 text-sm leading-7 text-[#22221F]/70">Sending an enquiry does not take payment or confirm an order. We verify the item and delivery details first. If a later paid order cannot be fulfilled, we will contact you and arrange the appropriate remedy under the applicable terms and law.</p>
           </div>
           <section id="customer-reviews" className="mt-12 border-t border-[#C4AD89] pt-8">
   <p className="text-[9px] tracking-[0.24em] text-[#C4AD89]">CUSTOMER VOICES</p>
