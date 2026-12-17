@@ -33,7 +33,7 @@ export default function PoliciesPage() {
           ))}
         </div>
         <p className="mt-10 text-xs leading-6 text-[#716b61]">
-          These policy pages are drafts and must be completed with verified business and provider details and checked against the laws that apply to the countries served before paid orders are accepted.
+          Before accepting paid orders, Maison Évrand will provide any seller identity, business address and other disclosures required by the laws that apply to the customer’s location. Delivery costs and available fulfilment options are confirmed individually before payment.
         </p>
         <p className="mt-8 border-t border-[#C4AD89] pt-6 text-xs leading-6 text-[#716b61]">
           Customer support: <a className="underline underline-offset-4" href="mailto:maison.evrand.support@gmail.com">maison.evrand.support@gmail.com</a>.
