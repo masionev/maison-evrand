@@ -1,6 +1,15 @@
-interface Env {
-  DB: D1Database;
+interface D1Statement {
+  bind(...values: unknown[]): D1Statement;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  run(): Promise<unknown>;
 }
+interface D1Database {
+  prepare(query: string): D1Statement;
+  batch(statements: D1Statement[]): Promise<unknown[]>;
+}
+interface Env { DB: D1Database; }
+type PagesFunction<E> = (context: { request: Request; env: E }) => Promise<Response>;
 
 const allowedProducts = new Set(["blazer-001", "trouser-001", "suit-001"]);
 const json = (data: unknown, status = 200) =>
@@ -50,7 +59,6 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (reviewTitle.length > 100 || comment.length < 10 || comment.length > 2000 || orderReference.length > 80) {
     return json({ error: "Check the review title, comment and order reference lengths." }, 400);
   }
-  if (!publishPermission) return json({ error: "Please give permission for your review to be considered for publication." }, 400);
 
   const ip = request.headers.get("cf-connecting-ip");
   if (!ip) return json({ error: "We could not securely receive this submission. Please try again." }, 400);
@@ -65,8 +73,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     env.DB.prepare("DELETE FROM customer_review_rate_limits WHERE created_at < datetime('now', '-2 days')"),
     env.DB.prepare("INSERT INTO customer_review_rate_limits (ip_hash) VALUES (?)").bind(ipHash),
     env.DB.prepare(
-      "INSERT INTO customer_reviews (id, product_id, reviewer_name, reviewer_email, rating, review_title, comment, order_reference, publish_permission, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'pending')"
-    ).bind(id, productId, reviewerName, reviewerEmail, rating, reviewTitle || null, comment, orderReference || null),
+      "INSERT INTO customer_reviews (id, product_id, reviewer_name, reviewer_email, rating, review_title, comment, order_reference, publish_permission, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')"
+    ).bind(id, productId, reviewerName, reviewerEmail, rating, reviewTitle || null, comment, orderReference || null, publishPermission ? 1 : 0),
   ]);
 
   return json({ ok: true, message: "Thank you. Your review has been received and will be checked before publication." }, 201);
