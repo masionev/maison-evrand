@@ -1,7 +1,12 @@
-interface Env {
-  DB: D1Database;
-  ADMIN_REVIEW_TOKEN?: string;
+interface D1Statement {
+  bind(...values: unknown[]): D1Statement;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  run(): Promise<unknown>;
 }
+interface D1Database { prepare(query: string): D1Statement; }
+interface Env { DB: D1Database; ADMIN_REVIEW_TOKEN?: string; }
+type PagesFunction<E> = (context: { request: Request; env: E }) => Promise<Response>;
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
