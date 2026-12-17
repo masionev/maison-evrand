@@ -64,7 +64,35 @@ export default function ProductDetails({ product }: { product: Product }) {
             <p className="text-[9px] tracking-[0.22em]">BEFORE YOU ORDER</p>
             <p className="mt-3 text-sm leading-7 text-[#22221F]/70">Orders are subject to payment verification and fulfilment availability. If the selected item cannot be supplied, our team will contact you and arrange the appropriate refund through the original payment method, subject to applicable law and payment-provider processing.</p>
           </div>
-          <div className="mt-7 text-xs leading-7 text-[#22221F]/70"><p>Customer support: <a className="underline underline-offset-4" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></p><Link href="/policies/shipping" className="mt-2 inline-block underline underline-offset-4">Shipping information</Link></div>
+          <section id="customer-reviews" className="mt-12 border-t border-[#C4AD89] pt-8">
+  <p className="text-[9px] tracking-[0.24em] text-[#C4AD89]">CUSTOMER VOICES</p>
+  <h2 className="mt-3 font-serif text-3xl">Reviews &amp; comments</h2>
+  <p className="mt-3 max-w-lg text-sm leading-7 text-[#22221F]/70">We value honest feedback from people who have experienced this piece. There are no published reviews yet. We never display invented ratings or testimonials.</p>
+  <form className="mt-7 grid gap-4" onSubmit={(event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const rating = String(data.get("rating") || "");
+    const reviewer = String(data.get("reviewer") || "").trim();
+    const email = String(data.get("email") || "").trim();
+    const title = String(data.get("reviewTitle") || "").trim();
+    const comment = String(data.get("comment") || "").trim();
+    const orderReference = String(data.get("orderReference") || "").trim();
+    if (!reviewer || !email || !rating || !comment) return;
+    const subject = encodeURIComponent("Customer review — " + product.name);
+    const body = encodeURIComponent("Product: " + product.name + "\nRating: " + rating + "/5\nName: " + reviewer + "\nEmail: " + email + "\nOrder reference (optional): " + (orderReference || "Not provided") + "\nReview title: " + (title || "Not provided") + "\n\nComment:\n" + comment + "\n\nPlease review this submission for authenticity and permission before publishing.");
+    window.location.href = "mailto:" + SUPPORT_EMAIL + "?subject=" + subject + "&body=" + body;
+  }}>
+    <div><label htmlFor="review-rating" className="text-[9px] tracking-[0.18em]">YOUR RATING</label><select id="review-rating" name="rating" required defaultValue="" className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"><option value="" disabled>Select a rating</option><option value="5">5 — Excellent</option><option value="4">4 — Very good</option><option value="3">3 — Good</option><option value="2">2 — Fair</option><option value="1">1 — Poor</option></select></div>
+    <div className="grid gap-4 sm:grid-cols-2"><div><label htmlFor="reviewer-name" className="text-[9px] tracking-[0.18em]">YOUR NAME</label><input id="reviewer-name" name="reviewer" required maxLength={80} autoComplete="name" className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none" placeholder="Name to display" /></div><div><label htmlFor="reviewer-email" className="text-[9px] tracking-[0.18em]">EMAIL ADDRESS</label><input id="reviewer-email" name="email" type="email" required maxLength={254} autoComplete="email" className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none" placeholder="For review follow-up only" /></div></div>
+    <div><label htmlFor="review-order" className="text-[9px] tracking-[0.18em]">ORDER REFERENCE (OPTIONAL)</label><input id="review-order" name="orderReference" maxLength={80} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none" placeholder="Helps us verify a purchase" /></div>
+    <div><label htmlFor="review-title" className="text-[9px] tracking-[0.18em]">REVIEW TITLE (OPTIONAL)</label><input id="review-title" name="reviewTitle" maxLength={100} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none" placeholder="Summarise your experience" /></div>
+    <div><label htmlFor="review-comment" className="text-[9px] tracking-[0.18em]">YOUR REVIEW</label><textarea id="review-comment" name="comment" required minLength={10} maxLength={2000} rows={5} className="mt-2 w-full resize-y border border-[#C4AD89] bg-white/30 p-3 text-sm leading-6 outline-none" placeholder="Share your honest experience with the fit, fabric, finish or service." /></div>
+    <button type="submit" className="w-full bg-[#22221F] px-6 py-4 text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">SUBMIT REVIEW</button>
+    <p className="text-[11px] leading-6 text-[#22221F]/60">Your email address is used only to follow up on this submission and is not displayed publicly. Reviews are checked before publication. Submitting a review opens your email app; it is not published automatically. Please do not include sensitive personal information.</p>
+  </form>
+</section>
+<div className="mt-7 text-xs leading-7 text-[#22221F]/70"><p>Customer support: <a className="underline underline-offset-4" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></p><Link href="/policies/shipping" className="mt-2 inline-block underline underline-offset-4">Shipping information</Link></div>
         </motion.section>
       </div>
     </main>
