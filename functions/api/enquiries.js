@@ -19,7 +19,11 @@ async function hashIp(value) {
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
 async function notifySupport(env, enquiry) {
-  if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) return false;
+  if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
+    console.error("[enquiries] Support email not sent: Preview environment is missing " +
+      [!env.RESEND_API_KEY ? "RESEND_API_KEY" : "", !env.RESEND_FROM_EMAIL ? "RESEND_FROM_EMAIL" : ""].filter(Boolean).join(" and ") + ".");
+    return false;
+  }
   const itemRows = enquiry.items.map(item =>
     "<li>" + escapeHtml(item.name) + " — " + escapeHtml(item.size) + " / " +
     escapeHtml(item.colour) + " × " + escapeHtml(item.quantity) + "</li>"
@@ -40,8 +44,19 @@ async function notifySupport(env, enquiry) {
         subject: "New order enquiry — " + enquiry.id, html }),
       signal: AbortSignal.timeout(15000),
     });
-    return response.ok;
-  } catch { return false; }
+    if (!response.ok) {
+      const providerBody = await response.text().catch(() => "");
+      // Log only the HTTP status and a bounded provider error; never log credentials or customer data.
+      console.error("[enquiries] Resend rejected support notification. HTTP " + response.status +
+        ". Provider response: " + providerBody.slice(0, 1000));
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("[enquiries] Resend request failed: " +
+      (error instanceof Error ? error.name + ": " + error.message : "Unknown network error"));
+    return false;
+  }
 }
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("Origin");
