@@ -35,3 +35,13 @@ Order confirmation is attempted after server-side payment verification or a sign
 7. Confirm order creation, payment capture, duplicate webhook delivery, fulfilment updates, and refund reconciliation before any Production change.
 
 Do not apply this migration or configure Production bindings until explicitly approved. Production remains unchanged.
+
+
+## Verified-shipping payment links (Preview)
+- Apply `migrations/0005_verified_shipping_payment_links.sql` to the Preview D1 database after migrations 0001–0004.
+- Customer checkout remains an enquiry; no payment is collected at submission.
+- In `/admin/enquiries`, verify supplier availability and shipping, enter shipping in USD, then choose **CREATE & EMAIL RAZORPAY LINK**. The API creates a full-payment USD Payment Link and asks Razorpay to email it to the customer.
+- The API requires the Preview secret `PAYMENTS_ENABLED=verified-manual-approval` plus the existing Razorpay key secrets. Do not set this until the Razorpay account is confirmed eligible for the target currencies and international payment methods.
+- Configure the existing webhook URL `/api/razorpay-webhook` with the `payment_link.paid` event enabled. The signed webhook marks an enquiry paid only when the link and captured payment match the verified USD total.
+- Do not enable `DIRECT_CHECKOUT_ENABLED`; the legacy direct Checkout API remains separately disabled.
+- A payment-link creation with an uncertain provider result remains locked as `creating_link`; check Razorpay before any manual recovery to avoid duplicate links.
