@@ -18,6 +18,13 @@ A refund request is a real financial action. Confirm the customer's request and 
 ## Email
 Order confirmation is attempted after server-side payment verification or a signed `payment.captured` webhook. An email failure does not change the captured payment status. Failed or pending delivery can be retried through the authenticated admin endpoint. Email sending is not active until the Resend sender domain/address and Preview secrets are configured and tested.
 
+## Customer enquiries
+- Apply `migrations/0004_customer_enquiries.sql` to the Preview D1 database after migrations 0001–0003.
+- The public checkout enquiry form stores customer details and requested items in `customer_enquiries`; it does not create a paid order or charge a payment method.
+- The private enquiry inbox is `/admin/enquiries` and uses the existing Preview-only `ADMIN_REVIEW_TOKEN` secret. It shares the token with review moderation; do not expose it publicly.
+- Support notifications use the existing `RESEND_API_KEY` and `RESEND_FROM_EMAIL` secrets. If email delivery fails, the enquiry remains saved in D1 and the admin inbox displays the notification status.
+- Verify stock, specifications, delivery options, taxes and duties manually before replying with a final amount or payment instructions.
+
 ## Preview deployment sequence
 1. Apply `migrations/0002_order_operations.sql` once to the Preview D1 database before deploying this revision. It adds order-email fields, checkout rate limits, and the refund-event ledger.
 2. Configure the secrets above in Cloudflare Pages Preview only.
