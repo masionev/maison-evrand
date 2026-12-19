@@ -89,7 +89,7 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare("INSERT INTO customer_enquiry_rate_limits (ip_hash) VALUES (?)").bind(ipHash).run();
   } catch { return json({ error: "The enquiry protection service is temporarily unavailable. Please try again later." }, 503); }
 
-  const id = "ME-" + crypto.randomUUID().slice(0, 8).toUpperCase();
+  const id = "ME-" + crypto.randomUUID().toUpperCase();
   const enquiry = { id, ...customer, items, subtotal };
   try {
     await env.DB.prepare(`INSERT INTO customer_enquiries (
