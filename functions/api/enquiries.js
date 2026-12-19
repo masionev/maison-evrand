@@ -100,7 +100,7 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare("DELETE FROM customer_enquiry_rate_limits WHERE created_at < datetime('now', '-2 days')").run();
     const recent = await env.DB.prepare("SELECT COUNT(*) AS total FROM customer_enquiry_rate_limits WHERE ip_hash = ? AND created_at >= datetime('now', '-1 day')")
       .bind(ipHash).first();
-    if ((recent?.total || 0) >= 5) return json({ error: "Please wait before sending another enquiry." }, 429);
+    if ((recent?.total || 0) >= 20) return json({ error: "For security, this address can submit up to 20 enquiries in 24 hours. Please try again later or contact maison.evrand.support@gmail.com." }, 429);
     await env.DB.prepare("INSERT INTO customer_enquiry_rate_limits (ip_hash) VALUES (?)").bind(ipHash).run();
   } catch { return json({ error: "The enquiry protection service is temporarily unavailable. Please try again later." }, 503); }
 
