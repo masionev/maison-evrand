@@ -40,7 +40,9 @@ export default function CheckoutPage() {
   const [ready, setReady] = useState(false);
   const [customer, setCustomer] = useState<Customer>(initialCustomer);
   const [error, setError] = useState("");
-  const [prepared, setPrepared] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedReference, setSubmittedReference] = useState("");
+  const [supportNotified, setSupportNotified] = useState<boolean | null>(null);
 
   useEffect(() => {
     try {
@@ -59,41 +61,32 @@ export default function CheckoutPage() {
   const total = enriched.reduce((sum, line) => sum + (line.product?.price || 0) * line.quantity, 0);
   const update = (field: keyof Customer, value: string) => setCustomer(current => ({ ...current, [field]: value }));
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting || submittedReference) return;
     setError("");
     if (!enriched.length) { setError("Your shopping bag is empty."); return; }
-
-    const selectedCountry = COUNTRIES.find(([code]) => code === customer.country)?.[1] || customer.country;
-    const itemLines = enriched.map(line =>
-      `- ${line.product!.name} | Size: ${line.size} | Colour: ${line.colour} | Quantity: ${line.quantity} | Listed price: ${money(line.product!.price * line.quantity)}`
-    ).join("\n");
-    const message = [
-      "MAISON ÉVRAND — PRODUCT & ORDER ENQUIRY",
-      "",
-      "CUSTOMER",
-      `Name: ${customer.name}`,
-      `Email: ${customer.email}`,
-      `Phone: ${customer.phone}`,
-      "",
-      "DELIVERY DESTINATION",
-      customer.address1,
-      customer.address2,
-      `${customer.city}, ${customer.region} ${customer.postal}`,
-      selectedCountry,
-      "",
-      "REQUESTED ITEMS",
-      itemLines,
-      "",
-      `Indicative item total: ${money(total)}`,
-      "",
-      "Please verify supplier availability, exact product specifications, final delivery cost, applicable taxes/duties and estimated delivery before I make payment.",
-      "",
-      "I understand this is an enquiry only, not a confirmed order or payment."
-    ].filter(Boolean).join("\n");
-    const subject = `Maison Évrand order enquiry — ${customer.name}`;
-    window.location.href = `mailto:maison.evrand.support@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
-    setPrepared(true);
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customer,
+          items: enriched.map(line => ({
+            productId: line.productId, size: line.size, colour: line.colour, quantity: line.quantity,
+          })),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || data.ok !== true) throw new Error(data.error || "We could not submit your enquiry. Please try again.");
+      setSubmittedReference(data.enquiry_reference || "");
+      setSupportNotified(data.support_notified === true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "We could not submit your enquiry. Please email maison.evrand.support@gmail.com.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -111,6 +104,7 @@ export default function CheckoutPage() {
         ) : (
           <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_360px]">
             <form onSubmit={submit} className="space-y-7">
+              {submittedReference && <div role="status" className="border border-[#C4AD89] bg-[#EAE3D8] p-5 text-sm leading-7"><p className="font-medium">Your enquiry has been saved.</p><p>Reference: <strong>{submittedReference}</strong></p><p>{supportNotified ? "Our team has also been notified and will contact you after checking availability and delivery." : "Your enquiry is safely recorded, but the automatic support email could not be sent. Please email maison.evrand.support@gmail.com and quote this reference."} No payment has been taken.</p></div>}
               <section>
                 <h2 className="font-serif text-2xl">Contact details</h2>
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -133,8 +127,7 @@ export default function CheckoutPage() {
               <div className="border-t border-[#C4AD89] pt-6">
                 <p className="text-xs leading-6 text-[#22221F]/65">Submitting this enquiry does not charge your card or confirm an order. We will reply after checking availability, product details and the full delivery cost. If you approve the verified order, we will provide payment instructions separately.</p>
                 {error && <p role="alert" className="mt-4 border border-red-800/30 bg-red-50/60 p-4 text-sm text-red-900">{error}</p>}
-                <button type="submit" className="mt-6 w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">PREPARE ENQUIRY EMAIL</button>
-                {prepared && <p role="status" className="mt-4 text-xs leading-6 text-[#22221F]/70">Your email app should open with the enquiry details. Please press Send in your email app to submit it. If it does not open, email maison.evrand.support@gmail.com and include your selected items and delivery destination.</p>}
+                <button type="submit" disabled={submitting || Boolean(submittedReference)} className="mt-6 w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F] disabled:cursor-not-allowed disabled:opacity-50">{submitting ? "SUBMITTING ENQUIRY…" : submittedReference ? "ENQUIRY SUBMITTED" : "SUBMIT ORDER ENQUIRY"}</button>
               </div>
             </form>
             <aside className="h-fit border border-[#C4AD89] p-6">
