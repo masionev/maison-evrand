@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Product, PRODUCT_COLOURS, ProductColour } from "@/lib/store";
 import StoreHeader from "@/components/StoreHeader";
+import SizeGuide from "./SizeGuide";
 
 const SUPPORT_EMAIL = "maison.evrand.support@gmail.com";
 const BAG_KEY = "maison-evrand-enquiry-bag";
@@ -65,7 +66,7 @@ export default function ProductDetails({ product }: { product: Product }) {
           <p className="mt-5 font-serif text-2xl tracking-wide lining-nums tabular-nums">{displayPrice}</p>
           <p className="mt-7 max-w-lg text-sm leading-8 text-[#22221F]/70">{product.description}</p>
           <div className="mt-8 grid gap-6 border-y border-[#C4AD89] py-6">
-            <div><label htmlFor="preferred-size" className="text-[9px] tracking-[0.18em]">SELECT SIZE</label><select id="preferred-size" value={size} onChange={e => { setSize(e.target.value); setSizeError(""); }} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"><option value="">Choose a size</option>{product.sizes.map(option => <option key={option} value={option}>{option}</option>)}</select>{sizeError && <p role="alert" className="mt-2 text-xs text-red-800">{sizeError}</p>}</div>
+            <div><label htmlFor="preferred-size" className="text-[9px] tracking-[0.18em]">SELECT SIZE</label><select id="preferred-size" value={size} onChange={e => { setSize(e.target.value); setSizeError(""); }} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"><option value="">Choose a size</option>{product.sizes.map(option => <option key={option} value={option}>{option}</option>)}</select><SizeGuide kind={product.id === "blazer-001" ? "blazer" : product.id === "suit-001" ? "suit" : "trouser"} />{sizeError && <p role="alert" className="mt-2 text-xs text-red-800">{sizeError}</p>}</div>
             <fieldset><legend className="text-[9px] tracking-[0.18em]">SELECT COLOUR</legend><div className="mt-3 flex flex-wrap gap-3">{PRODUCT_COLOURS.map(option => <button key={option} type="button" onClick={() => { setColour(option); setAdded(false); }} aria-pressed={colour === option} aria-label={option} title={option} className={`flex items-center gap-2 border px-3 py-2 text-xs transition ${colour === option ? "border-[#22221F] bg-white/60" : "border-transparent"}`}><span className="h-5 w-5 rounded-full border border-black/15" style={{backgroundColor:COLOUR_SWATCHES[option]}}/><span>{option}</span>{colour === option && <span aria-hidden="true">✓</span>}</button>)}</div></fieldset>
             <div className="max-w-[140px]"><label htmlFor="quantity" className="text-[9px] tracking-[0.18em]">QUANTITY</label><input id="quantity" type="number" min="1" max="10" value={quantity} onChange={e => setQuantity(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"/></div>
           </div>
