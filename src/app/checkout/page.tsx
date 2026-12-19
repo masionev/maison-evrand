@@ -120,7 +120,7 @@ export default function CheckoutPage() {
         ) : (
           <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_360px]">
             <form onSubmit={submit} className="space-y-7">
-              {submittedReference && <div role="status" className="border border-[#C4AD89] bg-[#EAE3D8] p-5 text-sm leading-7"><p className="font-medium">Your enquiry has been saved.</p><p>Reference: <strong>{submittedReference}</strong></p><p>We’ll verify product availability and shipping charges. Within <strong>24–48 hours</strong>, you’ll receive a payment email with the product price and confirmed shipping charges. No payment has been taken yet.</p></div>}
+              {submittedReference && <div role="status" className="border border-[#C4AD89] bg-[#EAE3D8] p-5 text-sm leading-7"><p className="font-medium">Your enquiry has been saved.</p><p>Reference: <strong>{submittedReference}</strong></p><p>We’ll verify product availability and shipping charges. Within <strong>24–48 hours</strong>, you’ll receive a payment email with the product price and confirmed shipping charges. No payment has been taken yet.</p><p className="mt-3">When our team sends your payment email, please check your Inbox and also your <strong>Spam or Junk</strong> folder. You can add our email address to your contacts to help receive future order updates.</p></div>}
               <section>
                 <h2 className="font-serif text-2xl">Contact details</h2>
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
