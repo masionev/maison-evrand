@@ -1,4 +1,3 @@
-const SUPPORT_EMAIL = "sadiqclg2@gmail.com";
 const CATALOG = {
   "blazer-001": { name: "European Blazer", price: 9999 },
   "trouser-001": { name: "Signature Tailored Trousers", price: 6999 },
@@ -11,52 +10,9 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
 const clean = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
-const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-})[c]);
 async function hashIp(value) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
-}
-async function notifySupport(env, enquiry) {
-  if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
-    console.error("[enquiries] Support email not sent: Preview environment is missing " +
-      [!env.RESEND_API_KEY ? "RESEND_API_KEY" : "", !env.RESEND_FROM_EMAIL ? "RESEND_FROM_EMAIL" : ""].filter(Boolean).join(" and ") + ".");
-    return false;
-  }
-  const itemRows = enquiry.items.map(item =>
-    "<li>" + escapeHtml(item.name) + " — " + escapeHtml(item.size) + " / " +
-    escapeHtml(item.colour) + " × " + escapeHtml(item.quantity) + "</li>"
-  ).join("");
-  const address = [enquiry.address1, enquiry.address2, enquiry.city, enquiry.region, enquiry.postal, enquiry.country].filter(Boolean).map(escapeHtml).join("<br>");
-  const html = "<div style='font-family:Arial,sans-serif;line-height:1.6;color:#222'>" +
-    "<h2>New Maison Évrand order enquiry</h2><p><strong>Reference:</strong> " + escapeHtml(enquiry.id) + "</p>" +
-    "<p><strong>Customer:</strong> " + escapeHtml(enquiry.name) + "<br><strong>Email:</strong> " + escapeHtml(enquiry.email) +
-    "<br><strong>Phone:</strong> " + escapeHtml(enquiry.phone) + "</p><p><strong>Delivery destination:</strong><br>" + address +
-    "</p><p><strong>Requested items:</strong></p><ul>" + itemRows + "</ul><p><strong>Items subtotal (tax excluded):</strong> " +
-    escapeHtml((enquiry.subtotal / 100).toFixed(2)) + " USD</p><p>No payment has been taken. Verify supplier availability, delivery and final charges before sending payment instructions.</p></div>";
-  try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json",
-        "Idempotency-Key": "maison-evrand-enquiry-" + enquiry.id },
-      body: JSON.stringify({ from: env.RESEND_FROM_EMAIL, to: [SUPPORT_EMAIL], reply_to: enquiry.email,
-        subject: "New order enquiry — " + enquiry.id, html }),
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!response.ok) {
-      const providerBody = await response.text().catch(() => "");
-      // Log only the HTTP status and a bounded provider error; never log credentials or customer data.
-      console.error("[enquiries] Resend rejected support notification. HTTP " + response.status +
-        ". Provider response: " + providerBody.slice(0, 1000));
-      return false;
-    }
-    return true;
-  } catch (error) {
-    console.error("[enquiries] Resend request failed: " +
-      (error instanceof Error ? error.name + ": " + error.message : "Unknown network error"));
-    return false;
-  }
 }
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("Origin");
@@ -116,8 +72,7 @@ export async function onRequestPost({ request, env }) {
   } catch {
     return json({ error: "We could not save your enquiry securely. Please email maison.evrand.support@gmail.com instead." }, 503);
   }
-  const notified = await notifySupport(env, enquiry);
-  await env.DB.prepare("UPDATE customer_enquiries SET support_email_status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
-    .bind(notified ? "sent" : "failed", id).run();
-  return json({ ok: true, enquiry_reference: id, support_notified: notified }, 201);
+  await env.DB.prepare("UPDATE customer_enquiries SET support_email_status = 'not_sent', updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+    .bind(id).run();
+  return json({ ok: true, enquiry_reference: id, support_notified: false, email_status: "not_sent" }, 201);
 }
