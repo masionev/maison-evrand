@@ -45,6 +45,18 @@ export default function AdminEnquiriesPage() {
       await load(status);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not update enquiry."); }
   };
+  const deleteEnquiry = async (enquiry: Enquiry) => {
+    if (!window.confirm("Permanently delete enquiry " + enquiry.id + "? This cannot be undone.")) return;
+    setError("");
+    try {
+      const response = await fetch("/api/admin/enquiries", { method: "DELETE", headers: {
+        "Content-Type": "application/json", "x-admin-review-token": token,
+      }, body: JSON.stringify({ id: enquiry.id }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not delete enquiry.");
+      setEnquiries(current => current.filter(item => item.id !== enquiry.id));
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not delete enquiry."); }
+  };
   const createPaymentLink = async (enquiry: Enquiry) => {
     const raw = shippingById[enquiry.id] ?? "";
     if (!/^\d+(\.\d{1,2})?$/.test(raw)) { setError("Enter verified shipping in USD, for example 18.50."); return; }
@@ -119,6 +131,8 @@ export default function AdminEnquiriesPage() {
                 className="border border-[#C4AD89] px-3 py-2 text-xs">MARK {q.toUpperCase()}</button>)}
               <a href={"mailto:" + enquiry.customer_email + "?subject=" + encodeURIComponent("Maison Évrand — your product enquiry " + enquiry.id)}
                 className="border border-[#22221F] px-3 py-2 text-xs">REPLY BY EMAIL</a>
+              {enquiry.payment_status === "unpaid" && !enquiry.payment_link_url && <button type="button" onClick={() => deleteEnquiry(enquiry)}
+                className="border border-red-800/50 px-3 py-2 text-xs text-red-900">DELETE ENQUIRY</button>}
             </div>
           </article>;
         })}
