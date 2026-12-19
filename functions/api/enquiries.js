@@ -72,7 +72,7 @@ export async function onRequestPost({ request, env }) {
   } catch {
     return json({ error: "We could not save your enquiry securely. Please email maison.evrand.support@gmail.com instead." }, 503);
   }
-  await env.DB.prepare("UPDATE customer_enquiries SET support_email_status = 'not_sent', updated_at = CURRENT_TIMESTAMP WHERE id = ?")
-    .bind(id).run();
+  // The migration's support_email_status constraint only permits pending,
+  // sent or failed. Leave its default untouched: no email is sent here.
   return json({ ok: true, enquiry_reference: id, support_notified: false, email_status: "not_sent" }, 201);
 }
