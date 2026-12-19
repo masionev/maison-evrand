@@ -109,10 +109,10 @@ export default function BagPage() {
             </div>
             <aside className="h-fit border border-[#C4AD89] p-6">
               <h2 className="font-serif text-2xl">Order summary</h2>
-              <div className="mt-6 flex items-center gap-4 text-sm"><span className="min-w-0 flex-1">Items ({enriched.reduce((sum, line) => sum + line.quantity, 0)})</span><span className="w-36 shrink-0 whitespace-nowrap text-right tabular-nums">{money(subtotal)}</span></div>
-              <div className="mt-4 flex items-center gap-4 border-t border-[#C4AD89]/60 pt-4 font-serif text-xl"><span className="min-w-0 flex-1">Items subtotal (excl. tax)</span><span className="w-36 shrink-0 whitespace-nowrap text-right tabular-nums">{money(subtotal)}</span></div>
-              <div className="mt-4 flex items-center gap-4 text-sm"><span className="min-w-0 flex-1">Shipping</span><span className="w-36 shrink-0 text-right">To be confirmed</span></div>
-              <div className="mt-2 flex items-center gap-4 text-sm"><span className="min-w-0 flex-1">Taxes & duties</span><span className="w-36 shrink-0 text-right">Excluded; if applicable</span></div>
+              <div className="mt-6 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Items ({enriched.reduce((sum, line) => sum + line.quantity, 0)})</span><span className="whitespace-nowrap text-right tabular-nums">{money(subtotal)}</span></div>
+              <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 border-t border-[#C4AD89]/60 pt-4 font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="whitespace-nowrap text-right tabular-nums">{money(subtotal)}</span></div>
+              <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Shipping</span><span className="text-right">To be confirmed</span></div>
+              <div className="mt-2 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded; if applicable</span></div>
               <p className="mt-4 text-xs leading-6 text-[#22221F]/65">Your current amount is the product subtotal only. We will confirm shipping and any applicable taxes or duties for your destination before requesting payment. No extra amount is added until verified.</p>
               <Link href="/checkout" className="mt-7 block bg-[#22221F] px-5 py-4 text-center text-[9px] tracking-[0.18em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">CONTINUE TO ORDER ENQUIRY</Link>
               <button type="button" onClick={() => save([])} className="mt-4 w-full text-[9px] tracking-[0.15em] underline underline-offset-4">CLEAR BAG</button>
