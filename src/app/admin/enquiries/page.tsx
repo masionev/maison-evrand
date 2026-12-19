@@ -94,6 +94,29 @@ export default function AdminEnquiriesPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save payment link."); }
     finally { setPaymentBusy(""); }
   };
+  const sendPaymentLinkByEmail = (enquiry: Enquiry) => {
+    if (!enquiry.payment_link_url) { setError("Save the Razorpay payment link before preparing the customer email."); return; }
+    const total = enquiry.final_total_minor ?? (enquiry.item_subtotal_minor + (enquiry.shipping_minor ?? 0));
+    const subject = "Maison Évrand — secure payment link for enquiry " + enquiry.id;
+    const body = [
+      "Dear " + enquiry.customer_name + ",",
+      "",
+      "Thank you for your interest in Maison Évrand.",
+      "We have reviewed your enquiry and confirmed the order details.",
+      "",
+      "Order total (excluding any applicable taxes/duties): " + money(total),
+      "",
+      "To complete your payment, please use this secure Razorpay link:",
+      enquiry.payment_link_url,
+      "",
+      "Please contact maison.evrand.support@gmail.com if you need assistance.",
+      "",
+      "Kind regards,",
+      "Maison Évrand"
+    ].join("\\n");
+    window.location.href = "mailto:" + encodeURIComponent(enquiry.customer_email) +
+      "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  };
   const markPaymentReceived = async (enquiry: Enquiry) => {
     if (!window.confirm("Have you verified this payment as successful in Razorpay?")) return;
     setPaymentBusy(enquiry.id); setError("");
@@ -166,6 +189,8 @@ export default function AdminEnquiriesPage() {
                   className="justify-self-start border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7] disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "SAVE PAYMENT LINK"}</button>
               </div>}
               {enquiry.payment_status === "link_created" && <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" onClick={() => sendPaymentLinkByEmail(enquiry)}
+                  className="border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7]">PREPARE CUSTOMER PAYMENT EMAIL</button>
                 <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => markPaymentReceived(enquiry)}
                   className="border border-[#22221F] px-4 py-3 text-xs disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "MARK PAYMENT RECEIVED (VERIFY IN RAZORPAY)"}</button>
                 <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => removePaymentLink(enquiry)}
