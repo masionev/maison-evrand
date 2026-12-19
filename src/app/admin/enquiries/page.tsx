@@ -94,6 +94,28 @@ export default function AdminEnquiriesPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save payment link."); }
     finally { setPaymentBusy(""); }
   };
+  const prepareConfirmationEmail = (enquiry: Enquiry) => {
+    const subject = "Maison Évrand — enquiry received " + enquiry.id;
+    const body = [
+      "Dear " + enquiry.customer_name + ",",
+      "",
+      "Thank you for submitting your product enquiry to Maison Évrand.",
+      "We have received your details and will verify product availability and delivery costs.",
+      "",
+      "Within 24–48 hours, you will receive a separate payment email with the confirmed product price, shipping charges and secure payment link.",
+      "",
+      "No payment has been taken at this stage.",
+      "",
+      "If you have any questions, please contact maison.evrand.support@gmail.com.",
+      "",
+      "Kind regards,",
+      "Maison Évrand"
+    ].join("\\n");
+    const gmailUrl = "https://mail.google.com/mail/?view=cm&fs=1&to=" +
+      encodeURIComponent(enquiry.customer_email) + "&su=" + encodeURIComponent(subject) +
+      "&body=" + encodeURIComponent(body);
+    window.open(gmailUrl, "_blank", "noopener,noreferrer");
+  };
   const sendPaymentLinkByEmail = (enquiry: Enquiry) => {
     if (!enquiry.payment_link_url) { setError("Save the Razorpay payment link before preparing the customer email."); return; }
     const total = enquiry.final_total_minor ?? (enquiry.item_subtotal_minor + (enquiry.shipping_minor ?? 0));
@@ -172,7 +194,7 @@ export default function AdminEnquiriesPage() {
               <p className="text-xs tracking-wider">REQUESTED ITEMS</p>
               {items.map((item, i) => <p key={i} className="mt-2 text-sm">{item.name} · {item.size} · {item.colour} · Qty {item.quantity} · {money(item.unitPriceMinor ?? 0)} each · Line {money((item.unitPriceMinor ?? 0) * item.quantity)}</p>)}
               <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{money(enquiry.item_subtotal_minor)}</span></div>
-              <p className="mt-2 text-xs text-[#716b61]">Support email notification: {enquiry.support_email_status}</p>
+              <p className="mt-2 text-xs text-[#716b61]">Internal enquiry alert: {enquiry.support_email_status}</p>
               <p className="mt-2 text-xs uppercase tracking-wider">Payment: {enquiry.payment_status}{enquiry.paid_at ? " · paid " + new Date(enquiry.paid_at.replace(" ", "T") + "Z").toLocaleString() : ""}</p>
               <div className="mt-2 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Shipping</span><span className="text-right font-sans text-sm font-semibold tabular-nums">{enquiry.shipping_minor !== null ? money(enquiry.shipping_minor) : "Pending verification"}</span></div>
               <div className="mt-1 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded; if applicable</span></div>
@@ -202,6 +224,8 @@ export default function AdminEnquiriesPage() {
             <div className="mt-5 flex flex-wrap gap-2">
               {queues.filter(q => q !== status).map(q => <button key={q} type="button" onClick={() => updateStatus(enquiry.id, q)}
                 className="border border-[#C4AD89] px-3 py-2 text-xs">MARK {q.toUpperCase()}</button>)}
+              <button type="button" onClick={() => prepareConfirmationEmail(enquiry)}
+                className="border border-[#22221F] px-3 py-2 text-xs">PREPARE 24–48 HOUR CONFIRMATION IN GMAIL</button>
               <a href={"https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(enquiry.customer_email) + "&su=" + encodeURIComponent("Maison Évrand — your product enquiry " + enquiry.id)}
                 target="_blank" rel="noreferrer" className="border border-[#22221F] px-3 py-2 text-xs">REPLY IN GMAIL</a>
               {enquiry.payment_status !== "paid" && <button type="button" disabled={enquiry.payment_status !== "unpaid" || !!enquiry.payment_link_url} onClick={() => deleteEnquiry(enquiry)}
