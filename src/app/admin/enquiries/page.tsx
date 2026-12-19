@@ -94,28 +94,6 @@ export default function AdminEnquiriesPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save payment link."); }
     finally { setPaymentBusy(""); }
   };
-  const prepareConfirmationEmail = (enquiry: Enquiry) => {
-    const subject = "Maison Évrand — enquiry received " + enquiry.id;
-    const body = [
-      "Dear " + enquiry.customer_name + ",",
-      "",
-      "Thank you for submitting your product enquiry to Maison Évrand.",
-      "We have received your details and will verify product availability and delivery costs.",
-      "",
-      "Within 24–48 hours, you will receive a separate payment email with the confirmed product price, shipping charges and secure payment link.",
-      "",
-      "No payment has been taken at this stage.",
-      "",
-      "If you have any questions, please contact maison.evrand.support@gmail.com.",
-      "",
-      "Kind regards,",
-      "Maison Évrand"
-    ].join("\\n");
-    const gmailUrl = "https://mail.google.com/mail/?view=cm&fs=1&to=" +
-      encodeURIComponent(enquiry.customer_email) + "&su=" + encodeURIComponent(subject) +
-      "&body=" + encodeURIComponent(body);
-    window.open(gmailUrl, "_blank", "noopener,noreferrer");
-  };
   const sendPaymentLinkByEmail = (enquiry: Enquiry) => {
     if (!enquiry.payment_link_url) { setError("Save the Razorpay payment link before preparing the customer email."); return; }
     const total = enquiry.final_total_minor ?? (enquiry.item_subtotal_minor + (enquiry.shipping_minor ?? 0));
@@ -123,17 +101,21 @@ export default function AdminEnquiriesPage() {
     const body = [
       "Dear " + enquiry.customer_name + ",",
       "",
-      "Thank you for your interest in Maison Évrand.",
-      "We have reviewed your enquiry and confirmed the order details.",
+      "Thank you for choosing Maison Évrand.",
       "",
-      "Order total (excluding any applicable taxes/duties): " + money(total),
+      "We are pleased to confirm that your enquiry has been reviewed and your order details have been verified.",
       "",
-      "To complete your payment, please use this secure Razorpay link:",
+      "Order total (excluding any applicable taxes or duties): " + money(total),
+      "",
+      "To complete your order, please use the secure Razorpay payment link below:",
       enquiry.payment_link_url,
       "",
-      "Please contact maison.evrand.support@gmail.com if you need assistance.",
+      "Once payment has been completed, we will proceed with the next steps and keep you informed of your order's progress.",
+      "",
+      "If you need assistance, please contact maison.evrand.support@gmail.com.",
       "",
       "Kind regards,",
+      "Customer Support",
       "Maison Évrand"
     ].join("\\n");
     const gmailUrl = "https://mail.google.com/mail/?view=cm&fs=1&to=" +
@@ -214,7 +196,7 @@ export default function AdminEnquiriesPage() {
               </div>}
               {enquiry.payment_status === "link_created" && <div className="mt-4 flex flex-wrap gap-2">
                 <button type="button" onClick={() => sendPaymentLinkByEmail(enquiry)}
-                  className="border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7]">SEND PAYMENT EMAIL IN GMAIL</button>
+                  className="border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7]">OPEN PAYMENT EMAIL IN GMAIL</button>
                 <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => markPaymentReceived(enquiry)}
                   className="border border-[#22221F] px-4 py-3 text-xs disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "MARK PAYMENT RECEIVED (VERIFY IN RAZORPAY)"}</button>
                 <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => removePaymentLink(enquiry)}
@@ -224,8 +206,6 @@ export default function AdminEnquiriesPage() {
             <div className="mt-5 flex flex-wrap gap-2">
               {queues.filter(q => q !== status).map(q => <button key={q} type="button" onClick={() => updateStatus(enquiry.id, q)}
                 className="border border-[#C4AD89] px-3 py-2 text-xs">MARK {q.toUpperCase()}</button>)}
-              <button type="button" onClick={() => prepareConfirmationEmail(enquiry)}
-                className="border border-[#22221F] px-3 py-2 text-xs">PREPARE 24–48 HOUR CONFIRMATION IN GMAIL</button>
               <a href={"https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(enquiry.customer_email) + "&su=" + encodeURIComponent("Maison Évrand — your product enquiry " + enquiry.id)}
                 target="_blank" rel="noreferrer" className="border border-[#22221F] px-3 py-2 text-xs">REPLY IN GMAIL</a>
               {enquiry.payment_status !== "paid" && <button type="button" disabled={enquiry.payment_status !== "unpaid" || !!enquiry.payment_link_url} onClick={() => deleteEnquiry(enquiry)}
