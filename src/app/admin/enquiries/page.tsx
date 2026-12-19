@@ -47,6 +47,10 @@ export default function AdminEnquiriesPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not update enquiry."); }
   };
   const deleteEnquiry = async (enquiry: Enquiry) => {
+    if (enquiry.payment_status !== "unpaid" || enquiry.payment_link_url) {
+      setError("Remove the unpaid saved payment link first. Paid enquiries cannot be deleted.");
+      return;
+    }
     if (!window.confirm("Permanently delete enquiry " + enquiry.id + "? This cannot be undone.")) return;
     setError("");
     try {
@@ -57,6 +61,21 @@ export default function AdminEnquiriesPage() {
       if (!response.ok) throw new Error(data.error || "Could not delete enquiry.");
       setEnquiries(current => current.filter(item => item.id !== enquiry.id));
     } catch (e) { setError(e instanceof Error ? e.message : "Could not delete enquiry."); }
+  };
+  const removePaymentLink = async (enquiry: Enquiry) => {
+    if (!window.confirm("Remove this payment link from the Maison Évrand enquiry? This does NOT cancel or deactivate the link in Razorpay. Cancel it separately in Razorpay if it should no longer be payable.")) return;
+    setPaymentBusy(enquiry.id); setError("");
+    try {
+      const response = await fetch("/api/admin/enquiries", { method: "PATCH", headers: {
+        "Content-Type": "application/json", "x-admin-review-token": token,
+      }, body: JSON.stringify({ id: enquiry.id, action: "remove_payment_link" }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not remove payment link.");
+      setManualLinkById(current => ({ ...current, [enquiry.id]: "" }));
+      setShippingById(current => ({ ...current, [enquiry.id]: "" }));
+      await load(status);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not remove payment link."); }
+    finally { setPaymentBusy(""); }
   };
   const saveManualPaymentLink = async (enquiry: Enquiry) => {
     const raw = shippingById[enquiry.id] ?? "";
@@ -133,7 +152,7 @@ export default function AdminEnquiriesPage() {
               <div className="mt-2 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Shipping</span><span className="text-right font-sans text-sm font-semibold tabular-nums">{enquiry.shipping_minor !== null ? money(enquiry.shipping_minor) : "Pending verification"}</span></div>
               <div className="mt-1 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded; if applicable</span></div>
               {enquiry.shipping_minor !== null && <div className="mt-2 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Order total (excl. tax)</span><strong className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{money(enquiry.item_subtotal_minor + enquiry.shipping_minor)}</strong></div>}
-              {(enquiry.payment_link_url || paymentLinks[enquiry.id]) && <p className="mt-3 break-all text-sm">Payment link: <a className="underline" href={paymentLinks[enquiry.id] || enquiry.payment_link_url || "#"} target="_blank" rel="noreferrer">{paymentLinks[enquiry.id] || enquiry.payment_link_url}</a></p>}
+              {enquiry.payment_link_url && <p className="mt-3 break-all text-sm">Payment link: <a className="underline" href={enquiry.payment_link_url} target="_blank" rel="noreferrer">{enquiry.payment_link_url}</a></p>}
               {enquiry.payment_status === "unpaid" && <div className="mt-5 grid gap-3 border-t border-[#C4AD89] pt-4 sm:grid-cols-2">
                 <label className="text-xs tracking-wider">VERIFIED SHIPPING (USD)
                   <input inputMode="decimal" placeholder="e.g. 18.50" value={shippingById[enquiry.id] ?? ""} onChange={e => setShippingById(current => ({ ...current, [enquiry.id]: e.target.value }))}
@@ -146,16 +165,21 @@ export default function AdminEnquiriesPage() {
                 <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => saveManualPaymentLink(enquiry)}
                   className="justify-self-start border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7] disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "SAVE PAYMENT LINK"}</button>
               </div>}
-              {enquiry.payment_status === "link_created" && <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => markPaymentReceived(enquiry)}
-                className="mt-4 border border-[#22221F] px-4 py-3 text-xs disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "MARK PAYMENT RECEIVED (VERIFY IN RAZORPAY)"}</button>}
+              {enquiry.payment_status === "link_created" && <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => markPaymentReceived(enquiry)}
+                  className="border border-[#22221F] px-4 py-3 text-xs disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "MARK PAYMENT RECEIVED (VERIFY IN RAZORPAY)"}</button>
+                <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => removePaymentLink(enquiry)}
+                  className="border border-red-800/50 px-4 py-3 text-xs text-red-900 disabled:opacity-50">REMOVE SAVED PAYMENT LINK</button>
+              </div>}
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
               {queues.filter(q => q !== status).map(q => <button key={q} type="button" onClick={() => updateStatus(enquiry.id, q)}
                 className="border border-[#C4AD89] px-3 py-2 text-xs">MARK {q.toUpperCase()}</button>)}
               <a href={"mailto:" + enquiry.customer_email + "?subject=" + encodeURIComponent("Maison Évrand — your product enquiry " + enquiry.id)}
                 className="border border-[#22221F] px-3 py-2 text-xs">REPLY BY EMAIL</a>
-              {enquiry.payment_status === "unpaid" && !enquiry.payment_link_url && <button type="button" onClick={() => deleteEnquiry(enquiry)}
-                className="border border-red-800/50 px-3 py-2 text-xs text-red-900">DELETE ENQUIRY</button>}
+              {enquiry.payment_status !== "paid" && <button type="button" disabled={enquiry.payment_status !== "unpaid" || !!enquiry.payment_link_url} onClick={() => deleteEnquiry(enquiry)}
+                title={enquiry.payment_link_url ? "Remove the saved payment link first" : "Permanently delete this unpaid enquiry"}
+                className="border border-red-800/50 px-3 py-2 text-xs text-red-900 disabled:cursor-not-allowed disabled:opacity-40">DELETE ENQUIRY{enquiry.payment_link_url ? " (REMOVE LINK FIRST)" : ""}</button>}
             </div>
           </article>;
         })}
