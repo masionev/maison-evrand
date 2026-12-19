@@ -3,7 +3,7 @@ const CATALOG = {
   "trouser-001": { name: "Signature Tailored Trousers", price: 6999 },
   "suit-001": { name: "Signature Tailored Suit", price: 14999 },
 };
-const SIZES = new Set(["XS", "S", "M", "L", "XL", "XXL"]);
+const SIZES = new Set(["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"]);
 const COLOURS = new Set(["Black", "Midnight Navy", "Charcoal"]);
 const COUNTRIES = new Set(["US", "GB", "CH", "NO", "IS", "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
