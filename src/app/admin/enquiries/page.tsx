@@ -114,8 +114,10 @@ export default function AdminEnquiriesPage() {
       "Kind regards,",
       "Maison Évrand"
     ].join("\\n");
-    window.location.href = "mailto:" + encodeURIComponent(enquiry.customer_email) +
-      "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+    const gmailUrl = "https://mail.google.com/mail/?view=cm&fs=1&to=" +
+      encodeURIComponent(enquiry.customer_email) + "&su=" + encodeURIComponent(subject) +
+      "&body=" + encodeURIComponent(body);
+    window.open(gmailUrl, "_blank", "noopener,noreferrer");
   };
   const markPaymentReceived = async (enquiry: Enquiry) => {
     if (!window.confirm("Have you verified this payment as successful in Razorpay?")) return;
@@ -190,7 +192,7 @@ export default function AdminEnquiriesPage() {
               </div>}
               {enquiry.payment_status === "link_created" && <div className="mt-4 flex flex-wrap gap-2">
                 <button type="button" onClick={() => sendPaymentLinkByEmail(enquiry)}
-                  className="border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7]">PREPARE CUSTOMER PAYMENT EMAIL</button>
+                  className="border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7]">SEND PAYMENT EMAIL IN GMAIL</button>
                 <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => markPaymentReceived(enquiry)}
                   className="border border-[#22221F] px-4 py-3 text-xs disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "MARK PAYMENT RECEIVED (VERIFY IN RAZORPAY)"}</button>
                 <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => removePaymentLink(enquiry)}
@@ -200,8 +202,8 @@ export default function AdminEnquiriesPage() {
             <div className="mt-5 flex flex-wrap gap-2">
               {queues.filter(q => q !== status).map(q => <button key={q} type="button" onClick={() => updateStatus(enquiry.id, q)}
                 className="border border-[#C4AD89] px-3 py-2 text-xs">MARK {q.toUpperCase()}</button>)}
-              <a href={"mailto:" + enquiry.customer_email + "?subject=" + encodeURIComponent("Maison Évrand — your product enquiry " + enquiry.id)}
-                className="border border-[#22221F] px-3 py-2 text-xs">REPLY BY EMAIL</a>
+              <a href={"https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(enquiry.customer_email) + "&su=" + encodeURIComponent("Maison Évrand — your product enquiry " + enquiry.id)}
+                target="_blank" rel="noreferrer" className="border border-[#22221F] px-3 py-2 text-xs">REPLY IN GMAIL</a>
               {enquiry.payment_status !== "paid" && <button type="button" disabled={enquiry.payment_status !== "unpaid" || !!enquiry.payment_link_url} onClick={() => deleteEnquiry(enquiry)}
                 title={enquiry.payment_link_url ? "Remove the saved payment link first" : "Permanently delete this unpaid enquiry"}
                 className="border border-red-800/50 px-3 py-2 text-xs text-red-900 disabled:cursor-not-allowed disabled:opacity-40">DELETE ENQUIRY{enquiry.payment_link_url ? " (REMOVE LINK FIRST)" : ""}</button>}
