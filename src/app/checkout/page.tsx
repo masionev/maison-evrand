@@ -133,8 +133,8 @@ export default function CheckoutPage() {
             <aside className="h-fit border border-[#C4AD89] p-6">
               <h2 className="font-serif text-2xl">Enquiry summary</h2>
               <div className="mt-6 space-y-5">{enriched.map((line, index) => <div key={`${line.productId}-${index}`} className="flex justify-between gap-4 border-b border-[#C4AD89]/60 pb-4 text-sm"><div className="flex min-w-0 items-start gap-3"><img src={line.product!.colourImages[line.colour as "Black" | "Midnight Navy" | "Charcoal"] || line.product!.image} alt={`${line.product!.name} in ${line.colour}`} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = line.product!.image; }} className="h-16 w-12 shrink-0 bg-[#F3EFE7] object-cover" /><div className="min-w-0"><p>{line.product!.name}</p><p className="mt-1 text-xs text-[#22221F]/60">{line.size} · {line.colour} · Qty {line.quantity}</p></div></div><span className="whitespace-nowrap tabular-nums">{money(line.product!.price * line.quantity)}</span></div>)}</div>
-              <div className="mt-6 flex justify-between font-serif text-xl"><span>Indicative total</span><span className="tabular-nums">{money(total)}</span></div>
-              <p className="mt-4 text-xs leading-6 text-[#22221F]/60">This is the listed item total only. Final delivery charges, taxes, duties and availability are confirmed before payment.</p>
+              <div className="mt-6 flex justify-between font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="tabular-nums">{money(total)}</span></div>
+              <p className="mt-4 text-xs leading-6 text-[#22221F]/60">This is the fixed product subtotal only, excluding tax. Verified shipping will be added after we confirm delivery costs. Taxes and duties are excluded and will be confirmed separately if applicable.</p>
               <Link href="/bag" className="mt-6 inline-block text-[9px] tracking-[0.15em] underline underline-offset-4">EDIT SHOPPING BAG</Link>
             </aside>
           </div>
