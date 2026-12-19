@@ -30,6 +30,14 @@ export async function onRequestPatch({ request, env }) {
   try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
   if (typeof body?.id !== "string") return json({ error: "Invalid enquiry reference." }, 400);
   try {
+    if (body.action === "remove_payment_link") {
+      const result = await env.DB.prepare(`UPDATE customer_enquiries
+        SET payment_status = 'unpaid', payment_link_url = NULL, razorpay_payment_link_id = NULL,
+            shipping_minor = NULL, final_total_minor = NULL, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND payment_status = 'link_created' AND paid_at IS NULL`).bind(body.id).run();
+      if (result.meta?.changes !== 1) return json({ error: "Only an unpaid saved payment link can be removed. Paid records are protected." }, 409);
+      return json({ ok: true });
+    }
     if (body.action === "mark_paid") {
       const result = await env.DB.prepare(`UPDATE customer_enquiries
         SET payment_status = 'paid', paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
@@ -88,7 +96,7 @@ export async function onRequestDelete({ request, env }) {
       WHERE id = ? AND payment_status = 'unpaid'
       AND payment_link_url IS NULL AND razorpay_payment_link_id IS NULL`).bind(id).run();
     if (result.meta?.changes !== 1) {
-      return json({ error: "This enquiry cannot be deleted because it was not found or it has a payment link/payment activity. Keep it for your records." }, 409);
+      return json({ error: "This enquiry cannot be deleted because it was not found or it has a payment link/payment activity. Remove an unpaid saved link first, or keep the record if payment has been made." }, 409);
     }
     return json({ ok: true });
   } catch {
