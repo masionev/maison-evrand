@@ -22,6 +22,7 @@ export default function AdminEnquiriesPage() {
   const [shippingById, setShippingById] = useState<Record<string, string>>({});
   const [paymentBusy, setPaymentBusy] = useState("");
   const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({});
+  const [manualLinkById, setManualLinkById] = useState<Record<string, string>>({});
   const load = useCallback(async (nextStatus = status) => {
     if (!token.trim()) { setError("Enter the private admin token."); return; }
     setLoading(true); setError("");
@@ -57,20 +58,34 @@ export default function AdminEnquiriesPage() {
       setEnquiries(current => current.filter(item => item.id !== enquiry.id));
     } catch (e) { setError(e instanceof Error ? e.message : "Could not delete enquiry."); }
   };
-  const createPaymentLink = async (enquiry: Enquiry) => {
+  const saveManualPaymentLink = async (enquiry: Enquiry) => {
     const raw = shippingById[enquiry.id] ?? "";
+    const link = manualLinkById[enquiry.id] ?? "";
     if (!/^\d+(\.\d{1,2})?$/.test(raw)) { setError("Enter verified shipping in USD, for example 18.50."); return; }
-    const shippingMinor = Math.round(Number(raw) * 100);
+    if (!link.trim()) { setError("Paste the payment link you created in Razorpay."); return; }
     setPaymentBusy(enquiry.id); setError("");
     try {
       const response = await fetch("/api/admin/enquiries", { method: "POST", headers: {
         "Content-Type": "application/json", "x-admin-review-token": token,
-      }, body: JSON.stringify({ id: enquiry.id, shipping_minor: shippingMinor }) });
+      }, body: JSON.stringify({ id: enquiry.id, shipping_minor: Math.round(Number(raw) * 100), payment_link_url: link }) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not create payment link.");
+      if (!response.ok) throw new Error(data.error || "Could not save payment link.");
       setPaymentLinks(current => ({ ...current, [enquiry.id]: data.payment_url }));
       await load(status);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not create payment link."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not save payment link."); }
+    finally { setPaymentBusy(""); }
+  };
+  const markPaymentReceived = async (enquiry: Enquiry) => {
+    if (!window.confirm("Have you verified this payment as successful in Razorpay?")) return;
+    setPaymentBusy(enquiry.id); setError("");
+    try {
+      const response = await fetch("/api/admin/enquiries", { method: "PATCH", headers: {
+        "Content-Type": "application/json", "x-admin-review-token": token,
+      }, body: JSON.stringify({ id: enquiry.id, action: "mark_paid" }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not record payment.");
+      await load(status);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not record payment."); }
     finally { setPaymentBusy(""); }
   };
   return <main className="min-h-screen bg-[#F3EFE7] text-[#22221F]">
@@ -78,7 +93,7 @@ export default function AdminEnquiriesPage() {
     <section className="mx-auto max-w-5xl px-6 py-14">
       <p className="text-[9px] tracking-[0.25em] text-[#927b5e]">PRIVATE ADMINISTRATION</p>
       <h1 className="mt-3 font-serif text-4xl">Customer enquiries.</h1>
-      <p className="mt-4 max-w-2xl text-sm leading-7 text-[#716b61]">Review each request, confirm supplier availability and delivery costs, then create a secure Razorpay payment link for the verified total. Payment is recorded only after Razorpay confirms it.</p>
+      <p className="mt-4 max-w-2xl text-sm leading-7 text-[#716b61]">Review each request, confirm supplier availability and delivery costs, create the payment link manually in Razorpay, then paste it here. Record payment only after verifying it in Razorpay.</p>
       <label className="mt-8 block text-xs tracking-wider">PRIVATE ADMIN TOKEN
         <input type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)}
           className="mt-2 w-full max-w-xl border border-[#C4AD89] bg-transparent px-4 py-3 text-sm tracking-normal" />
@@ -119,14 +134,20 @@ export default function AdminEnquiriesPage() {
               <div className="mt-1 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded; if applicable</span></div>
               {enquiry.shipping_minor !== null && <div className="mt-2 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Order total (excl. tax)</span><strong className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{money(enquiry.item_subtotal_minor + enquiry.shipping_minor)}</strong></div>}
               {(enquiry.payment_link_url || paymentLinks[enquiry.id]) && <p className="mt-3 break-all text-sm">Payment link: <a className="underline" href={paymentLinks[enquiry.id] || enquiry.payment_link_url || "#"} target="_blank" rel="noreferrer">{paymentLinks[enquiry.id] || enquiry.payment_link_url}</a></p>}
-              {enquiry.payment_status === "unpaid" && <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-[#C4AD89] pt-4">
+              {enquiry.payment_status === "unpaid" && <div className="mt-5 grid gap-3 border-t border-[#C4AD89] pt-4 sm:grid-cols-2">
                 <label className="text-xs tracking-wider">VERIFIED SHIPPING (USD)
                   <input inputMode="decimal" placeholder="e.g. 18.50" value={shippingById[enquiry.id] ?? ""} onChange={e => setShippingById(current => ({ ...current, [enquiry.id]: e.target.value }))}
-                    className="mt-2 block w-40 border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
+                    className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
                 </label>
-                <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => createPaymentLink(enquiry)}
-                  className="border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7] disabled:opacity-50">{paymentBusy === enquiry.id ? "CREATING LINK…" : "CREATE & EMAIL RAZORPAY LINK"}</button>
+                <label className="text-xs tracking-wider sm:col-span-2">RAZORPAY PAYMENT LINK (CREATE IT IN RAZORPAY FIRST)
+                  <input type="url" placeholder="https://rzp.io/i/..." value={manualLinkById[enquiry.id] ?? ""} onChange={e => setManualLinkById(current => ({ ...current, [enquiry.id]: e.target.value }))}
+                    className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
+                </label>
+                <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => saveManualPaymentLink(enquiry)}
+                  className="justify-self-start border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7] disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "SAVE PAYMENT LINK"}</button>
               </div>}
+              {enquiry.payment_status === "link_created" && <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => markPaymentReceived(enquiry)}
+                className="mt-4 border border-[#22221F] px-4 py-3 text-xs disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "MARK PAYMENT RECEIVED (VERIFY IN RAZORPAY)"}</button>}
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
               {queues.filter(q => q !== status).map(q => <button key={q} type="button" onClick={() => updateStatus(enquiry.id, q)}
