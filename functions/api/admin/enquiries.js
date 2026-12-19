@@ -89,3 +89,23 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "The payment-link result is uncertain. Check Razorpay before retrying; the enquiry is locked against duplicate links." }, 503);
   }
 }
+
+
+export async function onRequestDelete({ request, env }) {
+  if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
+  const id = typeof body?.id === "string" ? body.id : "";
+  if (!/^ME-[A-F0-9-]{36}$/i.test(id)) return json({ error: "Invalid enquiry reference." }, 400);
+  try {
+    const result = await env.DB.prepare(`DELETE FROM customer_enquiries
+      WHERE id = ? AND payment_status = 'unpaid'
+      AND payment_link_url IS NULL AND razorpay_payment_link_id IS NULL`).bind(id).run();
+    if (result.meta?.changes !== 1) {
+      return json({ error: "This enquiry cannot be deleted because it was not found or it has a payment link/payment activity. Keep it for your records." }, 409);
+    }
+    return json({ ok: true });
+  } catch {
+    return json({ error: "Enquiry could not be deleted." }, 503);
+  }
+}
