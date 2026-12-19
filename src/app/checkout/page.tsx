@@ -142,6 +142,7 @@ export default function CheckoutPage() {
               </section>
               <div className="border-t border-[#C4AD89] pt-6">
                 <p className="text-xs leading-6 text-[#22221F]/65">Submitting this enquiry does not charge your card or confirm an order. We will verify availability and shipping, then send your payment email within 24–48 hours with the confirmed product and shipping charges.</p>
+                <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Please check your Inbox and your <strong>Spam or Junk</strong> folder for our payment email after our team has reviewed your enquiry. You may add our email address to your contacts to help receive future order updates.</p>
                 {error && <p role="alert" className="mt-4 border border-red-800/30 bg-red-50/60 p-4 text-sm text-red-900">{error}</p>}
                 <button type="submit" disabled={submitting || Boolean(submittedReference)} className="mt-6 w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F] disabled:cursor-not-allowed disabled:opacity-50">{submitting ? "SUBMITTING ENQUIRY…" : submittedReference ? "ENQUIRY SUBMITTED" : "SUBMIT ORDER ENQUIRY"}</button>
               </div>
