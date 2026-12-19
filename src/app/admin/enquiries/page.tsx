@@ -11,7 +11,7 @@ type Enquiry = {
   support_email_status: string; shipping_minor: number | null; final_total_minor: number | null; payment_link_url: string | null; payment_status: "unpaid" | "creating_link" | "link_created" | "paid"; paid_at: string | null; created_at: string;
 };
 const queues = ["new", "reviewing", "replied", "closed"] as const;
-const money = (minor: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(minor / 100);
+const money = (minor: number) => `${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(minor / 100)} USD`;
 
 export default function AdminEnquiriesPage() {
   const [token, setToken] = useState("");
