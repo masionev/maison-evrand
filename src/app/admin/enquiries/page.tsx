@@ -112,6 +112,8 @@ export default function AdminEnquiriesPage() {
       "",
       "Once payment has been completed, we will proceed with the next steps and keep you informed of your order's progress.",
       "",
+      "If you do not see this email in your inbox, please check your Spam or Junk folder.",
+      "",
       "If you need assistance, please contact maison.evrand.support@gmail.com.",
       "",
       "Kind regards,",
