@@ -33,7 +33,7 @@ async function notifySupport(env, enquiry) {
     "<h2>New Maison Évrand order enquiry</h2><p><strong>Reference:</strong> " + escapeHtml(enquiry.id) + "</p>" +
     "<p><strong>Customer:</strong> " + escapeHtml(enquiry.name) + "<br><strong>Email:</strong> " + escapeHtml(enquiry.email) +
     "<br><strong>Phone:</strong> " + escapeHtml(enquiry.phone) + "</p><p><strong>Delivery destination:</strong><br>" + address +
-    "</p><p><strong>Requested items:</strong></p><ul>" + itemRows + "</ul><p><strong>Indicative item subtotal:</strong> " +
+    "</p><p><strong>Requested items:</strong></p><ul>" + itemRows + "</ul><p><strong>Items subtotal (tax excluded):</strong> " +
     escapeHtml((enquiry.subtotal / 100).toFixed(2)) + " USD</p><p>No payment has been taken. Verify supplier availability, delivery and final charges before sending payment instructions.</p></div>";
   try {
     const response = await fetch("https://api.resend.com/emails", {
