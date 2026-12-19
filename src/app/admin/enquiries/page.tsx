@@ -196,7 +196,7 @@ export default function AdminEnquiriesPage() {
               <p className="text-xs tracking-wider">REQUESTED ITEMS</p>
               {items.map((item, i) => <p key={i} className="mt-2 text-sm">{item.name} · {item.size} · {item.colour} · Qty {item.quantity} · {money(item.unitPriceMinor ?? 0)} each · Line {money((item.unitPriceMinor ?? 0) * item.quantity)}</p>)}
               <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{money(enquiry.item_subtotal_minor)}</span></div>
-              <p className="mt-2 text-xs text-[#716b61]">Internal enquiry alert: {enquiry.support_email_status}</p>
+              <p className="mt-2 text-xs text-[#716b61]">Email status: no email is sent automatically. Review the enquiry and send any email manually when you are ready.</p>
               <p className="mt-2 text-xs uppercase tracking-wider">Payment: {enquiry.payment_status}{enquiry.paid_at ? " · paid " + new Date(enquiry.paid_at.replace(" ", "T") + "Z").toLocaleString() : ""}</p>
               <div className="mt-2 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Shipping</span><span className="text-right font-sans text-sm font-semibold tabular-nums">{enquiry.shipping_minor !== null ? money(enquiry.shipping_minor) : "Pending verification"}</span></div>
               <div className="mt-1 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded; if applicable</span></div>
