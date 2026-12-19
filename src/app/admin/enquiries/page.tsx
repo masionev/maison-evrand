@@ -8,7 +8,7 @@ type Enquiry = {
   address_line1: string; address_line2: string | null; city: string; state_region: string | null;
   postal_code: string; country_code: string; items_json: string; item_subtotal_minor: number;
   currency: string; status: "new" | "reviewing" | "replied" | "closed";
-  support_email_status: string; created_at: string;
+  support_email_status: string; shipping_minor: number | null; final_total_minor: number | null; payment_link_url: string | null; payment_status: "unpaid" | "creating_link" | "link_created" | "paid"; paid_at: string | null; created_at: string;
 };
 const queues = ["new", "reviewing", "replied", "closed"] as const;
 const money = (minor: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(minor / 100);
@@ -19,6 +19,9 @@ export default function AdminEnquiriesPage() {
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [shippingById, setShippingById] = useState<Record<string, string>>({});
+  const [paymentBusy, setPaymentBusy] = useState("");
+  const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({});
   const load = useCallback(async (nextStatus = status) => {
     if (!token.trim()) { setError("Enter the private admin token."); return; }
     setLoading(true); setError("");
@@ -42,12 +45,28 @@ export default function AdminEnquiriesPage() {
       await load(status);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not update enquiry."); }
   };
+  const createPaymentLink = async (enquiry: Enquiry) => {
+    const raw = shippingById[enquiry.id] ?? "";
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) { setError("Enter verified shipping in USD, for example 18.50."); return; }
+    const shippingMinor = Math.round(Number(raw) * 100);
+    setPaymentBusy(enquiry.id); setError("");
+    try {
+      const response = await fetch("/api/admin/enquiries", { method: "POST", headers: {
+        "Content-Type": "application/json", "x-admin-review-token": token,
+      }, body: JSON.stringify({ id: enquiry.id, shipping_minor: shippingMinor }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not create payment link.");
+      setPaymentLinks(current => ({ ...current, [enquiry.id]: data.payment_url }));
+      await load(status);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not create payment link."); }
+    finally { setPaymentBusy(""); }
+  };
   return <main className="min-h-screen bg-[#F3EFE7] text-[#22221F]">
     <StoreHeader />
     <section className="mx-auto max-w-5xl px-6 py-14">
       <p className="text-[9px] tracking-[0.25em] text-[#927b5e]">PRIVATE ADMINISTRATION</p>
       <h1 className="mt-3 font-serif text-4xl">Customer enquiries.</h1>
-      <p className="mt-4 max-w-2xl text-sm leading-7 text-[#716b61]">Review each request, confirm supplier availability and final delivery costs, then reply to the customer manually. No payment is taken from this page.</p>
+      <p className="mt-4 max-w-2xl text-sm leading-7 text-[#716b61]">Review each request, confirm supplier availability and delivery costs, then create a secure Razorpay payment link for the verified total. Payment is recorded only after Razorpay confirms it.</p>
       <label className="mt-8 block text-xs tracking-wider">PRIVATE ADMIN TOKEN
         <input type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)}
           className="mt-2 w-full max-w-xl border border-[#C4AD89] bg-transparent px-4 py-3 text-sm tracking-normal" />
@@ -81,8 +100,19 @@ export default function AdminEnquiriesPage() {
             <div className="mt-5 border-t border-[#C4AD89] pt-4">
               <p className="text-xs tracking-wider">REQUESTED ITEMS</p>
               {items.map((item, i) => <p key={i} className="mt-2 text-sm">{item.name} · {item.size} · {item.colour} · Qty {item.quantity}</p>)}
-              <p className="mt-4 font-serif text-xl">Indicative subtotal: {money(enquiry.item_subtotal_minor)}</p>
+              <p className="mt-4 font-serif text-xl">Items: {money(enquiry.item_subtotal_minor)}</p>
               <p className="mt-2 text-xs text-[#716b61]">Support email notification: {enquiry.support_email_status}</p>
+              <p className="mt-2 text-xs uppercase tracking-wider">Payment: {enquiry.payment_status}{enquiry.paid_at ? " · paid " + new Date(enquiry.paid_at.replace(" ", "T") + "Z").toLocaleString() : ""}</p>
+              {enquiry.shipping_minor !== null && <p className="mt-2 text-sm">Verified shipping: {money(enquiry.shipping_minor)} · Final total: <strong>{money(enquiry.final_total_minor || 0)}</strong></p>}
+              {(enquiry.payment_link_url || paymentLinks[enquiry.id]) && <p className="mt-3 break-all text-sm">Payment link: <a className="underline" href={paymentLinks[enquiry.id] || enquiry.payment_link_url || "#"} target="_blank" rel="noreferrer">{paymentLinks[enquiry.id] || enquiry.payment_link_url}</a></p>}
+              {enquiry.payment_status === "unpaid" && <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-[#C4AD89] pt-4">
+                <label className="text-xs tracking-wider">VERIFIED SHIPPING (USD)
+                  <input inputMode="decimal" placeholder="e.g. 18.50" value={shippingById[enquiry.id] ?? ""} onChange={e => setShippingById(current => ({ ...current, [enquiry.id]: e.target.value }))}
+                    className="mt-2 block w-40 border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
+                </label>
+                <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => createPaymentLink(enquiry)}
+                  className="border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7] disabled:opacity-50">{paymentBusy === enquiry.id ? "CREATING LINK…" : "CREATE & EMAIL RAZORPAY LINK"}</button>
+              </div>}
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
               {queues.filter(q => q !== status).map(q => <button key={q} type="button" onClick={() => updateStatus(enquiry.id, q)}
