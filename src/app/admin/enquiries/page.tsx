@@ -112,12 +112,12 @@ export default function AdminEnquiriesPage() {
             <div className="mt-5 border-t border-[#C4AD89] pt-4">
               <p className="text-xs tracking-wider">REQUESTED ITEMS</p>
               {items.map((item, i) => <p key={i} className="mt-2 text-sm">{item.name} · {item.size} · {item.colour} · Qty {item.quantity} · {money(item.unitPriceMinor ?? 0)} each · Line {money((item.unitPriceMinor ?? 0) * item.quantity)}</p>)}
-              <p className="mt-4 font-serif text-xl">Items subtotal (excl. tax): {money(enquiry.item_subtotal_minor)}</p>
+              <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="whitespace-nowrap text-right tabular-nums">{money(enquiry.item_subtotal_minor)}</span></div>
               <p className="mt-2 text-xs text-[#716b61]">Support email notification: {enquiry.support_email_status}</p>
               <p className="mt-2 text-xs uppercase tracking-wider">Payment: {enquiry.payment_status}{enquiry.paid_at ? " · paid " + new Date(enquiry.paid_at.replace(" ", "T") + "Z").toLocaleString() : ""}</p>
-              <p className="mt-2 text-sm">Shipping: {enquiry.shipping_minor !== null ? money(enquiry.shipping_minor) : "Pending verification"}</p>
-              <p className="mt-1 text-sm">Taxes & duties: excluded; confirm separately if applicable.</p>
-              {enquiry.shipping_minor !== null && <p className="mt-2 text-sm">Order total (excl. tax): <strong>{money(enquiry.item_subtotal_minor + enquiry.shipping_minor)}</strong></p>}
+              <div className="mt-2 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Shipping</span><span className="text-right tabular-nums">{enquiry.shipping_minor !== null ? money(enquiry.shipping_minor) : "Pending verification"}</span></div>
+              <div className="mt-1 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded; if applicable</span></div>
+              {enquiry.shipping_minor !== null && <div className="mt-2 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Order total (excl. tax)</span><strong className="whitespace-nowrap text-right tabular-nums">{money(enquiry.item_subtotal_minor + enquiry.shipping_minor)}</strong></div>}
               {(enquiry.payment_link_url || paymentLinks[enquiry.id]) && <p className="mt-3 break-all text-sm">Payment link: <a className="underline" href={paymentLinks[enquiry.id] || enquiry.payment_link_url || "#"} target="_blank" rel="noreferrer">{paymentLinks[enquiry.id] || enquiry.payment_link_url}</a></p>}
               {enquiry.payment_status === "unpaid" && <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-[#C4AD89] pt-4">
                 <label className="text-xs tracking-wider">VERIFIED SHIPPING (USD)
