@@ -42,7 +42,6 @@ export default function CheckoutPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submittedReference, setSubmittedReference] = useState("");
-  const [supportNotified, setSupportNotified] = useState<boolean | null>(null);
 
   useEffect(() => {
     try {
@@ -81,7 +80,6 @@ export default function CheckoutPage() {
       const data = await response.json();
       if (!response.ok || data.ok !== true) throw new Error(data.error || "We could not submit your enquiry. Please try again.");
       setSubmittedReference(data.enquiry_reference || "");
-      setSupportNotified(data.support_notified === true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "We could not submit your enquiry. Please email maison.evrand.support@gmail.com.");
     } finally {
@@ -104,7 +102,7 @@ export default function CheckoutPage() {
         ) : (
           <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_360px]">
             <form onSubmit={submit} className="space-y-7">
-              {submittedReference && <div role="status" className="border border-[#C4AD89] bg-[#EAE3D8] p-5 text-sm leading-7"><p className="font-medium">Your enquiry has been saved.</p><p>Reference: <strong>{submittedReference}</strong></p><p>{supportNotified ? "Our team has also been notified and will contact you after checking availability and delivery." : "Your enquiry is safely recorded, but the automatic support email could not be sent. Please email maison.evrand.support@gmail.com and quote this reference."} No payment has been taken.</p></div>}
+              {submittedReference && <div role="status" className="border border-[#C4AD89] bg-[#EAE3D8] p-5 text-sm leading-7"><p className="font-medium">Your enquiry has been saved.</p><p>Reference: <strong>{submittedReference}</strong></p><p>We’ll verify product availability and shipping charges. Within <strong>24–48 hours</strong>, you’ll receive a payment email with the product price and confirmed shipping charges. No payment has been taken yet.</p></div>}
               <section>
                 <h2 className="font-serif text-2xl">Contact details</h2>
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -125,7 +123,7 @@ export default function CheckoutPage() {
                 </div>
               </section>
               <div className="border-t border-[#C4AD89] pt-6">
-                <p className="text-xs leading-6 text-[#22221F]/65">Submitting this enquiry does not charge your card or confirm an order. We will reply after checking availability, product details and the full delivery cost. If you approve the verified order, we will provide payment instructions separately.</p>
+                <p className="text-xs leading-6 text-[#22221F]/65">Submitting this enquiry does not charge your card or confirm an order. We will verify availability and shipping, then send your payment email within 24–48 hours with the confirmed product and shipping charges.</p>
                 {error && <p role="alert" className="mt-4 border border-red-800/30 bg-red-50/60 p-4 text-sm text-red-900">{error}</p>}
                 <button type="submit" disabled={submitting || Boolean(submittedReference)} className="mt-6 w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F] disabled:cursor-not-allowed disabled:opacity-50">{submitting ? "SUBMITTING ENQUIRY…" : submittedReference ? "ENQUIRY SUBMITTED" : "SUBMIT ORDER ENQUIRY"}</button>
               </div>
