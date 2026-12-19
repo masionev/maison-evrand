@@ -69,7 +69,8 @@ export default function CheckoutPage() {
     try {
       const response = await fetch("/api/enquiries", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        cache: "no-store",
         body: JSON.stringify({
           customer,
           items: enriched.map(line => ({
@@ -77,8 +78,25 @@ export default function CheckoutPage() {
           })),
         }),
       });
-      const data = await response.json();
-      if (!response.ok || data.ok !== true) throw new Error(data.error || "We could not submit your enquiry. Please try again.");
+
+      // Read the body as text first: Cloudflare/Pages can return an HTML
+      // error page for routing or deployment failures, which is not JSON.
+      const responseText = await response.text();
+      let data: { ok?: boolean; error?: string; enquiry_reference?: string } = {};
+      try {
+        data = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        const isHtml = /<!doctype html|<html[\\s>]/i.test(responseText);
+        if (isHtml) {
+          throw new Error(
+            `The enquiry service returned a webpage instead of a response (HTTP ${response.status}). Please refresh and try again. If this continues, contact maison.evrand.support@gmail.com.`
+          );
+        }
+        throw new Error("The enquiry service returned an unreadable response. Please try again.");
+      }
+      if (!response.ok || data.ok !== true) {
+        throw new Error(data.error || `We could not submit your enquiry (HTTP ${response.status}). Please try again.`);
+      }
       setSubmittedReference(data.enquiry_reference || "");
     } catch (e) {
       setError(e instanceof Error ? e.message : "We could not submit your enquiry. Please email maison.evrand.support@gmail.com.");
