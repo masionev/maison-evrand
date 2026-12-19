@@ -1,4 +1,4 @@
-const SUPPORT_EMAIL = "maison.evrand.support@gmail.com";
+const SUPPORT_EMAIL = "sadiqclg2@gmail.com";
 const CATALOG = {
   "blazer-001": { name: "European Blazer", price: 9999 },
   "trouser-001": { name: "Signature Tailored Trousers", price: 6999 },
