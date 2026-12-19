@@ -19,7 +19,7 @@ export async function onRequestGet({ request, env }) {
   try {
     const result = await env.DB.prepare(`SELECT id, customer_name, customer_email, customer_phone, address_line1,
       address_line2, city, state_region, postal_code, country_code, items_json, item_subtotal_minor,
-      currency, status, support_email_status, created_at, updated_at
+      currency, status, support_email_status, shipping_minor, final_total_minor, payment_link_url, payment_status, paid_at, created_at, updated_at
       FROM customer_enquiries WHERE status = ? ORDER BY created_at DESC LIMIT 100`).bind(status).all();
     return json({ enquiries: result.results || [] });
   } catch { return json({ error: "Enquiry records are unavailable. Apply the latest Preview D1 migration." }, 503); }
