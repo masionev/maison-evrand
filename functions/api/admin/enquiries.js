@@ -80,12 +80,12 @@ export async function onRequestPost({ request, env }) {
         .bind(id).run();
       return json({ error: "Razorpay could not create the payment link. No payment has been taken. Check account currency and international-payment eligibility." }, 502);
     }
-    await env.DB.prepare("UPDATE customer_enquiries SET payment_status = 'link_created', razorpay_payment_link_id = ?, payment_link_url = ?, status = 'replied', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status = 'creating_link'")
+    await env.DB.prepare("UPDATE customer_enquiries SET payment_status = 'link_created', razorpay_payment_link_id = ?, payment_link_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status = 'creating_link'")
       .bind(link.id, link.short_url, id).run();
     return json({ ok: true, payment_url: link.short_url, amount_minor: total, currency: "USD", payment_link_id: link.id });
   } catch {
-    await env.DB.prepare("UPDATE customer_enquiries SET payment_status = 'unpaid', shipping_minor = NULL, final_total_minor = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status = 'creating_link'")
-      .bind(id).run().catch(() => {});
-    return json({ error: "Payment link creation failed. Check Razorpay before retrying." }, 503);
+    // Keep the reservation locked when the provider outcome is uncertain.
+    // Check Razorpay before any manual recovery to avoid duplicate links.
+    return json({ error: "The payment-link result is uncertain. Check Razorpay before retrying; the enquiry is locked against duplicate links." }, 503);
   }
 }
