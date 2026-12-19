@@ -95,7 +95,7 @@ export default function AdminEnquiriesPage() {
       {!loading && enquiries.length === 0 && <p className="mt-8 border-y border-[#C4AD89] py-8 text-sm text-[#716b61]">No enquiries in this queue.</p>}
       <div className="mt-8 space-y-6">
         {enquiries.map(enquiry => {
-          let items: Array<{name:string;size:string;colour:string;quantity:number}> = [];
+          let items: Array<{name:string;size:string;colour:string;quantity:number;unitPriceMinor?:number}> = [];
           try { items = JSON.parse(enquiry.items_json); } catch {}
           const address = [enquiry.address_line1, enquiry.address_line2, enquiry.city, enquiry.state_region, enquiry.postal_code, enquiry.country_code].filter(Boolean).join(", ");
           return <article key={enquiry.id} className="border border-[#C4AD89] p-5 md:p-7">
@@ -111,11 +111,11 @@ export default function AdminEnquiriesPage() {
             </div>
             <div className="mt-5 border-t border-[#C4AD89] pt-4">
               <p className="text-xs tracking-wider">REQUESTED ITEMS</p>
-              {items.map((item, i) => <p key={i} className="mt-2 text-sm">{item.name} · {item.size} · {item.colour} · Qty {item.quantity}</p>)}
-              <p className="mt-4 font-serif text-xl">Items: {money(enquiry.item_subtotal_minor)}</p>
+              {items.map((item, i) => <p key={i} className="mt-2 text-sm">{item.name} · {item.size} · {item.colour} · Qty {item.quantity} · {money(item.unitPriceMinor ?? 0)} each · Line {money((item.unitPriceMinor ?? 0) * item.quantity)}</p>)}
+              <p className="mt-4 font-serif text-xl">Items subtotal (excl. tax): {money(enquiry.item_subtotal_minor)}</p>
               <p className="mt-2 text-xs text-[#716b61]">Support email notification: {enquiry.support_email_status}</p>
               <p className="mt-2 text-xs uppercase tracking-wider">Payment: {enquiry.payment_status}{enquiry.paid_at ? " · paid " + new Date(enquiry.paid_at.replace(" ", "T") + "Z").toLocaleString() : ""}</p>
-              {enquiry.shipping_minor !== null && <p className="mt-2 text-sm">Verified shipping: {money(enquiry.shipping_minor)} · Final total: <strong>{money(enquiry.final_total_minor || 0)}</strong></p>}
+              {enquiry.shipping_minor !== null && <p className="mt-2 text-sm">Verified shipping: {money(enquiry.shipping_minor)} · Order total (excl. tax): <strong>{money(enquiry.final_total_minor || 0)}</strong></p>}
               {(enquiry.payment_link_url || paymentLinks[enquiry.id]) && <p className="mt-3 break-all text-sm">Payment link: <a className="underline" href={paymentLinks[enquiry.id] || enquiry.payment_link_url || "#"} target="_blank" rel="noreferrer">{paymentLinks[enquiry.id] || enquiry.payment_link_url}</a></p>}
               {enquiry.payment_status === "unpaid" && <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-[#C4AD89] pt-4">
                 <label className="text-xs tracking-wider">VERIFIED SHIPPING (USD)
