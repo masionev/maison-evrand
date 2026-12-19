@@ -95,26 +95,44 @@ export default function AdminEnquiriesPage() {
     finally { setPaymentBusy(""); }
   };
   const sendPaymentLinkByEmail = (enquiry: Enquiry) => {
-    if (!enquiry.payment_link_url) { setError("Save the Razorpay payment link before preparing the customer email."); return; }
-    const total = enquiry.final_total_minor ?? (enquiry.item_subtotal_minor + (enquiry.shipping_minor ?? 0));
-    const subject = "Maison Évrand — secure payment link for enquiry " + enquiry.id;
+    if (!enquiry.payment_link_url || enquiry.payment_status !== "link_created") {
+      setError("Save the verified Razorpay payment link before preparing the customer email.");
+      return;
+    }
+    const shipping = enquiry.shipping_minor ?? 0;
+    const total = enquiry.final_total_minor ?? (enquiry.item_subtotal_minor + shipping);
+    let requestedItems: Array<{ name: string; size: string; colour: string; quantity: number }> = [];
+    try { requestedItems = JSON.parse(enquiry.items_json); } catch {}
+    const itemLines = requestedItems.map(item =>
+      `• ${item.name} — Size: ${item.size} — Colour: ${item.colour} — Quantity: ${item.quantity}`
+    );
+    const subject = "Your Maison Évrand payment details | " + enquiry.id;
     const body = [
       "Dear " + enquiry.customer_name + ",",
       "",
-      "Thank you for choosing Maison Évrand.",
+      "Thank you for your interest in Maison Évrand.",
+      "We have reviewed your enquiry and verified the product availability and shipping details for the items listed below.",
       "",
-      "We are pleased to confirm that your enquiry has been reviewed and your order details have been verified.",
+      "ORDER SUMMARY",
+      ...itemLines,
       "",
-      "Order total (excluding any applicable taxes or duties): " + money(total),
+      "Items subtotal: " + money(enquiry.item_subtotal_minor),
+      "Shipping: " + money(shipping),
+      "Order total: " + money(total),
       "",
-      "To complete your order, please use the secure Razorpay payment link below:",
+      "The total above excludes any import duties or taxes that may be charged separately by your local authorities, where applicable.",
+      "",
+      "PAYMENT",
+      "To proceed, please complete your payment using the following Razorpay payment link:",
       enquiry.payment_link_url,
       "",
-      "Once payment has been completed, we will proceed with the next steps and keep you informed of your order's progress.",
+      "After your payment has been completed and verified, we will confirm receipt and share the next update on your order.",
       "",
-      "If you do not see this email in your inbox, please check your Spam or Junk folder.",
+      "NEED HELP?",
+      "If you have any questions, please contact our customer support team at maison.evrand.support@gmail.com.",
       "",
-      "If you need assistance, please contact maison.evrand.support@gmail.com.",
+      "EMAIL DELIVERY",
+      "If this message is not visible in your inbox, please check your Spam or Junk folder. To help ensure you receive future order updates, you may add our email address to your contacts.",
       "",
       "Kind regards,",
       "Customer Support",
