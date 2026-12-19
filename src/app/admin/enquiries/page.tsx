@@ -137,7 +137,7 @@ export default function AdminEnquiriesPage() {
       "Kind regards,",
       "Customer Support",
       "Maison Évrand"
-    ].join("\\n");
+    ].join("\n");
     const gmailUrl = "https://mail.google.com/mail/?view=cm&fs=1&to=" +
       encodeURIComponent(enquiry.customer_email) + "&su=" + encodeURIComponent(subject) +
       "&body=" + encodeURIComponent(body);
