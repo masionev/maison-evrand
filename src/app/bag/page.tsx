@@ -111,7 +111,9 @@ export default function BagPage() {
               <h2 className="font-serif text-2xl">Order summary</h2>
               <div className="mt-6 flex justify-between text-sm"><span>Items ({enriched.reduce((sum, line) => sum + line.quantity, 0)})</span><span className="tabular-nums">{money(subtotal)}</span></div>
               <div className="mt-4 flex justify-between border-t border-[#C4AD89]/60 pt-4 font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="tabular-nums">{money(subtotal)}</span></div>
-              <p className="mt-4 text-xs leading-6 text-[#22221F]/65">Prices are displayed in USD. Product prices are fixed in USD. Shipping is added after delivery-cost verification. Taxes and duties are excluded and will be confirmed separately if applicable.</p>
+              <div className="mt-4 flex justify-between text-sm"><span>Shipping</span><span>To be confirmed</span></div>
+              <div className="mt-2 flex justify-between text-sm"><span>Taxes & duties</span><span>Excluded; if applicable</span></div>
+              <p className="mt-4 text-xs leading-6 text-[#22221F]/65">Your current amount is the product subtotal only. We will confirm shipping and any applicable taxes or duties for your destination before requesting payment. No extra amount is added until verified.</p>
               <Link href="/checkout" className="mt-7 block bg-[#22221F] px-5 py-4 text-center text-[9px] tracking-[0.18em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">CONTINUE TO ORDER ENQUIRY</Link>
               <button type="button" onClick={() => save([])} className="mt-4 w-full text-[9px] tracking-[0.15em] underline underline-offset-4">CLEAR BAG</button>
               <Link href="/#collection" className="mt-5 block text-center text-[9px] tracking-[0.15em] underline underline-offset-4">CONTINUE SHOPPING</Link>
