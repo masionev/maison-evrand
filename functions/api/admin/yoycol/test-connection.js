@@ -9,9 +9,10 @@
 //   (GET /api/2025/open/v4/shipping/levels) from the server and
 //   reports whether authentication succeeded.
 //
-// Both require the existing admin bearer secret (ADMIN_API_SECRET),
-// matching the other /api/admin/* endpoints. Yoycol credentials stay
-// server-side and are never included in any response.
+// Both require the existing ADMIN_REVIEW_TOKEN in the
+// x-admin-review-token header, matching the reviews/enquiries admin
+// endpoints. Yoycol credentials stay server-side and are never
+// included in any response.
 
 import {
   testYoycolConnection,
@@ -35,17 +36,23 @@ function secureEqual(a, b) {
   return diff === 0;
 }
 
+function adminConfigured(env) {
+  return Boolean(env.ADMIN_REVIEW_TOKEN) && env.ADMIN_REVIEW_TOKEN.length >= 32;
+}
+
 function authorized(request, env) {
-  const supplied = (request.headers.get("Authorization") || "").replace(
-    /^Bearer\s+/i,
-    "",
+  const expected = env.ADMIN_REVIEW_TOKEN || "";
+  const supplied = request.headers.get("x-admin-review-token") || "";
+  return (
+    expected.length >= 32 &&
+    supplied.length >= 32 &&
+    secureEqual(supplied, expected)
   );
-  return Boolean(env.ADMIN_API_SECRET) && secureEqual(supplied, env.ADMIN_API_SECRET);
 }
 
 export async function onRequestGet({ request, env }) {
-  if (!env.ADMIN_API_SECRET) {
-    return json({ ok: false, error: "Admin API is not configured." }, 503);
+  if (!adminConfigured(env)) {
+    return json({ ok: false, error: "Admin access is not configured." }, 503);
   }
   if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
 
@@ -59,8 +66,8 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
-  if (!env.ADMIN_API_SECRET) {
-    return json({ ok: false, error: "Admin API is not configured." }, 503);
+  if (!adminConfigured(env)) {
+    return json({ ok: false, error: "Admin access is not configured." }, 503);
   }
   if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
 
