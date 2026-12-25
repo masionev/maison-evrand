@@ -27,12 +27,35 @@ export async function onRequestPost({ request, env }) {
       const link = event.payload?.payment_link?.entity;
       const payment = event.payload?.payment?.entity;
       if (link?.reference_id && link?.id && link.status === "paid" && payment?.id && payment.status === "captured") {
-        const enquiry = await env.DB.prepare("SELECT id, final_total_minor, payment_status FROM customer_enquiries WHERE id = ? AND razorpay_payment_link_id = ?")
+        const enquiry = await env.DB.prepare(`SELECT id, customer_name, customer_email, customer_phone,
+          address_line1, address_line2, city, state_region, postal_code, country_code,
+          items_json, final_total_minor, payment_status
+          FROM customer_enquiries WHERE id = ? AND razorpay_payment_link_id = ?`)
           .bind(link.reference_id, link.id).first();
-        if (enquiry && enquiry.payment_status !== "paid" && Number(link.amount_paid) >= enquiry.final_total_minor &&
+        if (enquiry && Number.isSafeInteger(enquiry.final_total_minor) &&
+            Number(link.amount_paid) === enquiry.final_total_minor &&
             payment.amount === enquiry.final_total_minor && payment.currency === "USD") {
-          await env.DB.prepare("UPDATE customer_enquiries SET payment_status = 'paid', razorpay_payment_id = ?, paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status = 'link_created'")
-            .bind(payment.id, enquiry.id).run();
+          // Convert a verified paid enquiry into the central order ledger.
+          // The synthetic provider-order reference is unique per payment link;
+          // payment ID uniqueness and INSERT OR IGNORE make webhook retries safe.
+          const orderId = "ME-" + crypto.randomUUID().toUpperCase();
+          const insert = await env.DB.prepare(`INSERT OR IGNORE INTO orders (
+            order_id, razorpay_order_id, razorpay_payment_id, customer_name, customer_email,
+            customer_phone, address_line1, address_line2, city, state_region, postal_code,
+            country_code, amount_minor, currency, items_json, payment_status, fulfilment_status, refund_status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'USD', ?, 'paid', 'pending', 'none')`)
+            .bind(orderId, "plink_" + link.id, payment.id, enquiry.customer_name, enquiry.customer_email,
+              enquiry.customer_phone, enquiry.address_line1, enquiry.address_line2, enquiry.city,
+              enquiry.state_region, enquiry.postal_code, enquiry.country_code, enquiry.final_total_minor,
+              enquiry.items_json).run();
+          const savedOrder = await env.DB.prepare("SELECT order_id FROM orders WHERE razorpay_payment_id = ?")
+            .bind(payment.id).first();
+          if (!savedOrder?.order_id) throw new Error("Paid enquiry could not be recorded as an order");
+          await env.DB.prepare(`UPDATE customer_enquiries SET payment_status = 'paid',
+            razorpay_payment_id = ?, paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP), updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND razorpay_payment_link_id = ? AND payment_status IN ('link_created', 'paid')`)
+            .bind(payment.id, enquiry.id, link.id).run();
+          await sendOrderConfirmationOnce(env, savedOrder.order_id);
         }
       }
     } else if (event.event === "payment.captured" || event.event === "payment.failed") {
