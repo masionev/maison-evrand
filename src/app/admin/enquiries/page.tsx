@@ -21,9 +21,6 @@ export default function AdminEnquiriesPage() {
   const [loading, setLoading] = useState(false);
   const [shippingById, setShippingById] = useState<Record<string, string>>({});
   const [paymentBusy, setPaymentBusy] = useState("");
-  const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({});
-  const [manualLinkById, setManualLinkById] = useState<Record<string, string>>({});
-  const [razorpayLinkIdById, setRazorpayLinkIdById] = useState<Record<string, string>>({});
   const load = useCallback(async (nextStatus = status) => {
     if (!token.trim()) { setError("Enter the private admin token."); return; }
     setLoading(true); setError("");
@@ -148,7 +145,7 @@ export default function AdminEnquiriesPage() {
     <section className="mx-auto max-w-5xl px-6 py-14">
       <p className="text-[9px] tracking-[0.25em] text-[#927b5e]">PRIVATE ADMINISTRATION</p>
       <h1 className="mt-3 font-serif text-4xl">Customer enquiries.</h1>
-      <p className="mt-4 max-w-2xl text-sm leading-7 text-[#716b61]">Review each request, confirm supplier availability and delivery costs, create the payment link manually in Razorpay, then paste it here. Record payment only after verifying it in Razorpay.</p>
+      <p className="mt-4 max-w-2xl text-sm leading-7 text-[#716b61]">Review each request, confirm supplier availability and delivery costs, then create a USD payment link here. Razorpay notifications remain off; send the link manually from Gmail.</p>
       <label className="mt-8 block text-xs tracking-wider">PRIVATE ADMIN TOKEN
         <input type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)}
           className="mt-2 w-full max-w-xl border border-[#C4AD89] bg-transparent px-4 py-3 text-sm tracking-normal" />
