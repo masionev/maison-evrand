@@ -20,7 +20,7 @@ export async function onRequestGet({ request, env }) {
     const result = await env.DB.prepare(`SELECT order_id, razorpay_order_id, razorpay_payment_id, customer_name,
       customer_email, customer_phone, address_line1, address_line2, city, state_region, postal_code,
       country_code, amount_minor, currency, items_json, payment_status, fulfilment_status,
-      refund_status, confirmation_email_status, confirmation_email_sent_at, tracking_number, tracking_url, shipping_email_status, shipping_email_sent_at, created_at, updated_at
+      refund_status, confirmation_email_status, confirmation_email_sent_at, created_at, updated_at
       FROM orders ORDER BY created_at DESC LIMIT ?`).bind(limit).all();
     return json({ orders: result.results || [] });
   } catch { return json({ error: "Order records are unavailable. Confirm the latest D1 migration has been applied." }, 503); }
