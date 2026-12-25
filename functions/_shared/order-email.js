@@ -17,13 +17,18 @@ export async function sendOrderConfirmationOnce(env, orderId) {
   const rows = items.map(item => '<tr><td style="padding:10px 0;border-bottom:1px solid #ddd">' +
     escapeHtml(item.name) + ' — ' + escapeHtml(item.size) + ' / ' + escapeHtml(item.colour) +
     ' × ' + escapeHtml(item.quantity) + '</td></tr>').join("");
+  const itemSubtotal = items.reduce((sum, item) => sum + (Number(item.unitPriceMinor) || 0) * (Number(item.quantity) || 0), 0);
+  const shipping = items.reduce((sum, item) => sum + (Number(item.shippingMinor) || 0), 0);
+  const knownBreakdown = itemSubtotal > 0 && itemSubtotal + shipping === order.amount_minor;
+  const subtotalDisplay = new Intl.NumberFormat("en-US", { style: "currency", currency: order.currency }).format((knownBreakdown ? itemSubtotal : order.amount_minor) / 100);
+  const shippingDisplay = new Intl.NumberFormat("en-US", { style: "currency", currency: order.currency }).format((knownBreakdown ? shipping : 0) / 100);
   const reference = escapeHtml(order.order_id);
   const total = new Intl.NumberFormat("en-US", { style: "currency", currency: order.currency }).format(order.amount_minor / 100);
   const html = '<div style="font-family:Arial,sans-serif;color:#222;max-width:600px;margin:auto;line-height:1.6">' +
     '<h1 style="font-family:Georgia,serif">Maison Évrand</h1><p>Thank you, ' + escapeHtml(order.customer_name) + '.</p>' +
     '<p>Your payment has been verified and your order recorded. Our team will check fulfilment availability and contact you with the next update.</p>' +
     '<p><strong>Order reference:</strong> ' + reference + '</p><table style="width:100%;border-collapse:collapse">' + rows +
-    '</table><p><strong>Total paid:</strong> ' + escapeHtml(total) + '</p><p>For assistance, contact <a href="mailto:' +
+    '</table><p><strong>Items subtotal:</strong> ' + escapeHtml(subtotalDisplay) + '</p>' + (knownBreakdown ? '<p><strong>Delivery:</strong> ' + escapeHtml(shippingDisplay) + '</p>' : '') + '<p><strong>Total paid:</strong> ' + escapeHtml(total) + '</p><p>For assistance, contact <a href="mailto:'
     SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a>.</p></div>';
   try {
     const response = await fetch("https://api.resend.com/emails", {
