@@ -145,19 +145,7 @@ export default function AdminEnquiriesPage() {
       "&body=" + encodeURIComponent(body);
     window.open(gmailUrl, "_blank", "noopener,noreferrer");
   };
-  const markPaymentReceived = async (enquiry: Enquiry) => {
-    if (!window.confirm("Have you verified this payment as successful in Razorpay?")) return;
-    setPaymentBusy(enquiry.id); setError("");
-    try {
-      const response = await fetch("/api/admin/enquiries", { method: "PATCH", headers: {
-        "Content-Type": "application/json", "x-admin-review-token": token,
-      }, body: JSON.stringify({ id: enquiry.id, action: "mark_paid" }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not record payment.");
-      await load(status);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not record payment."); }
-    finally { setPaymentBusy(""); }
-  };
+
   return <main className="min-h-screen bg-[#F3EFE7] text-[#22221F]">
     <StoreHeader />
     <section className="mx-auto max-w-5xl px-6 py-14">
