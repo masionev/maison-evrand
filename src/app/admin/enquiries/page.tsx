@@ -69,7 +69,6 @@ export default function AdminEnquiriesPage() {
       }, body: JSON.stringify({ id: enquiry.id, action: "remove_payment_link" }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not remove payment link.");
-      setManualLinkById(current => ({ ...current, [enquiry.id]: "" }));
       setShippingById(current => ({ ...current, [enquiry.id]: "" }));
       await load(status);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not remove payment link."); }
