@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 
 const expected = {
-  "blazer-001": 9999,
-  "trouser-001": 6999,
-  "suit-001": 14999,
+  "blazer-001": 11999,
+  "trouser-001": 8499,
+  "suit-001": 17999,
 };
 
 const files = {
