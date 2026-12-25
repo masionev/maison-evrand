@@ -36,7 +36,7 @@ export default function Home() {
               <p className="mb-4 text-[9px] tracking-[0.28em] text-[#C4AD89]">THE COLLECTION</p>
               <h2 className="font-serif text-4xl md:text-6xl">Considered essentials.</h2>
             </div>
-            <p className="max-w-xs text-xs leading-6 text-[#22221F]/70">A focused selection. Each piece is reviewed before it is offered.</p>
+            <p className="max-w-xs text-xs leading-6 text-[#22221F]/70">A focused selection, fulfilled through our specialist production partners.</p>
           </div>
           <div className="grid grid-cols-1 gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
             {products.map((product) => (
@@ -55,7 +55,7 @@ export default function Home() {
               </Link>
             ))}
           </div>
-          <p className="mt-8 border-l-2 border-[#C4AD89] pl-4 text-[10px] leading-6 tracking-[0.04em] text-[#22221F]/75">The collection is being carefully curated. Images are editorial references; supplier stock, exact garment specifications, colours, pricing and delivery are verified individually. No order is accepted until these details are confirmed.</p>
+          <p className="mt-8 border-l-2 border-[#C4AD89] pl-4 text-[10px] leading-6 tracking-[0.04em] text-[#22221F]/75">Made to order through our production partners. We confirm your selected size, colour and destination-specific delivery before payment.</p>
         </div>
       </section>
 
@@ -66,7 +66,7 @@ export default function Home() {
         <div className="flex flex-col justify-center px-7 py-20 md:px-16 md:py-28">
           <p className="mb-6 text-[9px] tracking-[0.28em] text-[#C4AD89]">THE ÉVRAND STANDARD</p>
           <h2 className="max-w-lg font-serif text-4xl leading-tight md:text-6xl">Fewer pieces.<br />Better considered.</h2>
-          <p className="mt-7 max-w-md text-sm leading-8 text-[#F3EFE7]/70">We are selective about what enters the collection. Before an order is accepted, we confirm the garment details, measurements, availability, total price and delivery terms.</p>
+          <p className="mt-7 max-w-md text-sm leading-8 text-[#F3EFE7]/70">We work with specialist production partners to bring each piece to life. Before payment, we confirm your selected size, colour, final shipping cost and delivery terms.</p>
           <a href="mailto:maison.evrand.support@gmail.com?subject=Speak%20to%20Maison%20Evrand" className="mt-9 inline-flex w-fit items-center gap-8 border-b border-[#C4AD89] pb-3 text-[9px] tracking-[0.22em] transition-colors hover:text-[#C4AD89]">SPEAK TO THE HOUSE <span className="text-base">↗</span></a>
         </div>
       </section>
