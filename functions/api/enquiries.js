@@ -1,7 +1,7 @@
 const CATALOG = {
-  "blazer-001": { name: "European Blazer", price: 11999 },
-  "trouser-001": { name: "Signature Tailored Trousers", price: 8499 },
-  "suit-001": { name: "Signature Tailored Suit", price: 17999 },
+  "blazer-001": { name: "European Blazer", price: 11999, sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"] },
+  "trouser-001": { name: "Signature Tailored Trousers", price: 8499, sizes: ["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"] },
+  "suit-001": { name: "Signature Tailored Suit", price: 17999, sizes: ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"] },
 };
 const SIZES = new Set(["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"]);
 const COLOURS = new Set(["Black", "Midnight Navy", "Charcoal"]);
@@ -42,7 +42,7 @@ export async function onRequestPost({ request, env }) {
     const size = clean(line?.size, 5);
     const colour = clean(line?.colour, 30);
     const quantity = Number(line?.quantity);
-    if (!product || !SIZES.has(size) || !COLOURS.has(colour) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+    if (!product || !product.sizes.includes(size) || !SIZES.has(size) || !COLOURS.has(colour) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
       return json({ error: "One or more selected items are invalid. Please check your bag." }, 400);
     }
     subtotal += product.price * quantity;
