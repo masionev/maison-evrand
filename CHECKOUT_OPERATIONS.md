@@ -45,3 +45,13 @@ Do not apply this migration or configure Production bindings until explicitly ap
 - Configure the existing webhook URL `/api/razorpay-webhook` with the `payment_link.paid` event enabled. The signed webhook marks an enquiry paid only when the link and captured payment match the verified USD total.
 - Do not enable `DIRECT_CHECKOUT_ENABLED`; the legacy direct Checkout API remains separately disabled.
 - A payment-link creation with an uncertain provider result remains locked as `creating_link`; check Razorpay before any manual recovery to avoid duplicate links.
+
+
+## Order operations and shipment tracking (Preview code)
+- The direct-payment API remains gated by `PAYMENTS_ENABLED=verified-manual-approval` and `DIRECT_CHECKOUT_ENABLED=true`. Do not enable direct checkout: supplier availability, final destination shipping, PeaPrint live integration, tax/duty treatment and currency eligibility are not yet verified.
+- Product-size validation in the legacy direct-order endpoint now follows supplier limits: blazer XS–5XL; standalone trousers 2XS–4XL; coordinated suit S–4XL because the PeaPrint trouser component is the limiting item.
+- A private order screen is available at `/admin/orders`. It reads paid orders through the bearer-protected admin API. The `ADMIN_API_SECRET` is entered into the page at runtime and is not stored by the page.
+- After a supplier confirms dispatch, an operator may enter the carrier tracking number and HTTPS tracking URL. The API updates the paid order to shipped and attempts a customer shipping email through Resend. It does not place a supplier order or invent tracking details.
+- The tracking API and page require `migrations/0006_order_tracking.sql`. This migration has been committed but MUST NOT be applied to the current D1 database: Preview and Production currently share the same database ID. Create and configure a separate Preview D1 database first, then obtain explicit approval before any migration or D1 write.
+- Customer payment confirmation email remains dependent on `RESEND_API_KEY` and a verified `RESEND_FROM_EMAIL`. Shipping notifications use the same sender. No email can be claimed as delivered until the sender is configured and a controlled test is approved.
+- Direct checkout remains disabled; no live Razorpay order, charge, refund, supplier order, email or database write was initiated by this code update.
