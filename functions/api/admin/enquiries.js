@@ -67,19 +67,35 @@ export async function onRequestPost({ request, env }) {
   if (parsed.protocol !== "https:" || !["rzp.io", "razorpay.com", "www.razorpay.com"].includes(parsed.hostname)) {
     return json({ error: "Use a secure Razorpay payment link (rzp.io or razorpay.com)." }, 400);
   }
+  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ error: "Razorpay verification is not configured on this environment." }, 503);
   try {
     const enquiry = await env.DB.prepare("SELECT item_subtotal_minor, payment_status, payment_link_url FROM customer_enquiries WHERE id = ?").bind(id).first();
     if (!enquiry) return json({ error: "Enquiry not found." }, 404);
     if (enquiry.payment_status !== "unpaid" || enquiry.payment_link_url) return json({ error: "This enquiry already has payment activity or a saved link." }, 409);
     const total = enquiry.item_subtotal_minor + shipping;
     if (!Number.isSafeInteger(total) || total <= 0 || total > 2000000) return json({ error: "The verified total is outside the permitted range." }, 400);
+    // Fetch the link directly from Razorpay. Do not trust a URL/ID pasted into
+    // the admin form unless its provider-side amount and reference match.
+    const providerResponse = await fetch("https://api.razorpay.com/v1/payment_links/" + encodeURIComponent(paymentLinkId), {
+      headers: { "Authorization": "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET) },
+      signal: AbortSignal.timeout(15000),
+    });
+    const providerLink = await providerResponse.json().catch(() => ({}));
+    if (!providerResponse.ok || providerLink.id !== paymentLinkId) return json({ error: "Razorpay could not verify this payment link ID." }, 422);
+    if (providerLink.reference_id !== id) return json({ error: "In Razorpay, set the payment link Reference ID to this exact enquiry reference: " + id }, 422);
+    if (providerLink.amount !== total || providerLink.currency !== "USD") return json({ error: "The Razorpay link amount must exactly match the verified total of " + (total / 100).toFixed(2) + " USD." }, 422);
+    if (!["created", "issued"].includes(providerLink.status) || providerLink.amount_paid > 0) return json({ error: "This Razorpay link is not an unpaid, active link. Create a new link before saving it." }, 422);
+    const providerUrl = typeof providerLink.short_url === "string" ? providerLink.short_url : parsed.toString();
+    let verifiedUrl;
+    try { verifiedUrl = new URL(providerUrl); } catch { return json({ error: "Razorpay returned an invalid payment URL." }, 502); }
+    if (verifiedUrl.protocol !== "https:" || !["rzp.io", "razorpay.com", "www.razorpay.com"].includes(verifiedUrl.hostname)) return json({ error: "Razorpay returned an unsupported payment URL." }, 502);
     const result = await env.DB.prepare(`UPDATE customer_enquiries
       SET shipping_minor = ?, final_total_minor = ?, payment_link_url = ?, razorpay_payment_link_id = ?,
           payment_status = 'link_created', updated_at = CURRENT_TIMESTAMP
       WHERE id = ? AND payment_status = 'unpaid' AND payment_link_url IS NULL
-        AND razorpay_payment_link_id IS NULL`).bind(shipping, total, parsed.toString(), paymentLinkId, id).run();
+        AND razorpay_payment_link_id IS NULL`) .bind(shipping, total, verifiedUrl.toString(), paymentLinkId, id).run();
     if (result.meta?.changes !== 1) return json({ error: "This enquiry changed. Reload and try again." }, 409);
-    return json({ ok: true, payment_url: parsed.toString(), amount_minor: total, currency: "USD" });
+    return json({ ok: true, payment_url: verifiedUrl.toString(), amount_minor: total, currency: "USD", razorpay_verified: true });
   } catch { return json({ error: "Could not save the manual payment link." }, 503); }
 }
 
