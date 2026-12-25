@@ -42,7 +42,7 @@ export async function onRequestPost({ request, env }) {
     postal: clean(body?.customer?.postal, 30),
     country: clean(body?.customer?.country, 2).toUpperCase(),
   };
-  if (customer.name.length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customer.email) || customer.phone.length < 7 || customer.address1.length < 3 || customer.city.length < 2 || customer.postal.length < 2 || !COUNTRIES.has(customer.country)) {
+  if (customer.name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) || customer.phone.length < 7 || customer.address1.length < 3 || customer.city.length < 2 || customer.postal.length < 2 || !COUNTRIES.has(customer.country)) {
     return json({ error: "Enter a valid name, email, phone number and complete delivery address in a supported US or European country." }, 400);
   }
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 10) return json({ error: "Your shopping bag is empty or contains too many items." }, 400);
