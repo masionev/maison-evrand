@@ -44,3 +44,45 @@ export async function sendOrderConfirmationOnce(env, orderId) {
     return { sent: false, reason: "delivery_failed" };
   }
 }
+
+
+export async function sendShippingUpdateOnce(env, orderId) {
+  if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) return { sent: false, reason: "email_not_configured" };
+  const order = await env.DB.prepare(`SELECT order_id, customer_name, customer_email, tracking_number, tracking_url, shipping_email_status
+    FROM orders WHERE order_id = ?`).bind(orderId).first();
+  if (!order || !order.tracking_number || !order.tracking_url || order.shipping_email_status === "sent") {
+    return { sent: false, reason: "tracking_missing_or_already_sent" };
+  }
+  const claim = await env.DB.prepare(`UPDATE orders SET shipping_email_status = 'sending', updated_at = CURRENT_TIMESTAMP
+    WHERE order_id = ? AND tracking_number = ? AND tracking_url = ? AND shipping_email_status IN ('pending', 'failed')`)
+    .bind(orderId, order.tracking_number, order.tracking_url).run();
+  if (claim.meta?.changes !== 1) return { sent: false, reason: "already_in_progress" };
+  const safeName = escapeHtml(order.customer_name);
+  const safeId = escapeHtml(order.order_id);
+  const safeNumber = escapeHtml(order.tracking_number);
+  const safeUrl = escapeHtml(order.tracking_url);
+  const html = '<div style="font-family:Arial,sans-serif;color:#222;max-width:600px;margin:auto;line-height:1.6">' +
+    '<h1 style="font-family:Georgia,serif">Maison Évrand</h1><p>Dear ' + safeName + ',</p>' +
+    '<p>Your Maison Évrand order has been marked as shipped.</p><p><strong>Order reference:</strong> ' + safeId +
+    '</p><p><strong>Tracking number:</strong> ' + safeNumber + '</p><p><a href="' + safeUrl +
+    '">Track your shipment</a></p><p>If the tracking page is not yet updated, please check again with your carrier shortly.</p>' +
+    '<p>For assistance, contact <a href="mailto:' + SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a>.</p></div>';
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json",
+        "Idempotency-Key": "maison-evrand-shipping-update-" + order.order_id + "-" + order.tracking_number },
+      body: JSON.stringify({ from: env.RESEND_FROM_EMAIL, to: [order.customer_email], reply_to: SUPPORT_EMAIL,
+        subject: "Maison Évrand — your order has shipped (" + order.order_id + ")", html }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error("Email provider rejected the message");
+    await env.DB.prepare("UPDATE orders SET shipping_email_status = 'sent', shipping_email_sent_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE order_id = ?")
+      .bind(orderId).run();
+    return { sent: true };
+  } catch {
+    await env.DB.prepare("UPDATE orders SET shipping_email_status = 'failed', updated_at = CURRENT_TIMESTAMP WHERE order_id = ? AND shipping_email_status = 'sending'")
+      .bind(orderId).run();
+    return { sent: false, reason: "delivery_failed" };
+  }
+}
