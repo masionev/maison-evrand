@@ -204,7 +204,7 @@ export default function AdminEnquiriesPage() {
                 <label className="text-xs tracking-wider sm:col-span-2">RAZORPAY PAYMENT LINK ID
                   <input type="text" placeholder="plink_…" value={razorpayLinkIdById[enquiry.id] ?? ""} onChange={e => setRazorpayLinkIdById(current => ({ ...current, [enquiry.id]: e.target.value }))}
                     className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
-                  <span className="mt-1 block text-[10px] normal-case tracking-normal text-[#716b61]">Copy the payment link ID from the Razorpay dashboard. The ID is needed to match Razorpay’s signed payment notification to this order.</span>
+                  <span className="mt-1 block text-[10px] normal-case tracking-normal text-[#716b61]">When creating the link in Razorpay, set Reference ID to this exact enquiry ID: {enquiry.id}. Set currency to USD and amount to the verified total. Copy the payment link ID here. The server checks all three directly with Razorpay before saving.</span>
                 </label>
                 <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => saveManualPaymentLink(enquiry)}
                   className="justify-self-start border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7] disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "SAVE PAYMENT LINK"}</button>
