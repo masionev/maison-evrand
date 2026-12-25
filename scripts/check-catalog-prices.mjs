@@ -16,7 +16,7 @@ function assertPrice(source, id, expectedMinor, isFrontend, label) {
   const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pattern = isFrontend
     ? new RegExp("id: \"" + escaped + "\"[\\s\\S]*?price: ([0-9]+(?:\\.[0-9]+)?)")
-    : new RegExp("[\\\"" + escaped + "\\\"]\\s*:\\s*\\{[^}]*price:\\s*([0-9]+)");
+    : new RegExp('"' + escaped + '"\\s*:\\s*\\{[^}]*price:\\s*([0-9]+)');
   const match = source.match(pattern);
   if (!match) throw new Error(label + ": missing price for " + id);
   const actualMinor = Math.round(Number(match[1]) * (isFrontend ? 100 : 1));
