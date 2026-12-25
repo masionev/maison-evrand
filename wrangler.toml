@@ -5,8 +5,8 @@ pages_build_output_dir = "./out"
 # Orders database binding for Pages Preview deployments.
 [[env.preview.d1_databases]]
 binding = "DB"
-database_name = "maison-evrand-orders"
-database_id = "7f24586b-e7a7-41f1-8914-4d5b1414d015"
+database_name = "maison-evrand-preview"
+database_id = "52d0d1d4-3c09-41cb-bf48-ae0144e5414b"
 
 # Orders database binding for Pages Production deployments.
 [[env.production.d1_databases]]
