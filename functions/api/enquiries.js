@@ -1,7 +1,7 @@
 const CATALOG = {
-  "blazer-001": { name: "European Blazer", price: 9999 },
-  "trouser-001": { name: "Signature Tailored Trousers", price: 6999 },
-  "suit-001": { name: "Signature Tailored Suit", price: 14999 },
+  "blazer-001": { name: "European Blazer", price: 11999 },
+  "trouser-001": { name: "Signature Tailored Trousers", price: 8499 },
+  "suit-001": { name: "Signature Tailored Suit", price: 17999 },
 };
 const SIZES = new Set(["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"]);
 const COLOURS = new Set(["Black", "Midnight Navy", "Charcoal"]);
