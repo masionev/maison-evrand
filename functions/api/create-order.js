@@ -3,7 +3,12 @@ const CATALOG = {
   "blazer-001": { name: "The Évrand Blazer", price: 9999 },
   "trouser-001": { name: "The Straight Trouser", price: 6999 },
 };
-const SIZES = new Set(["XS", "S", "M", "L", "XL", "XXL"]);
+const SIZES_BY_PRODUCT = {
+  "blazer-001": new Set(["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"]),
+  "trouser-001": new Set(["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"]),
+  // The coordinated suit is limited by its PeaPrint trouser component (up to 4XL).
+  "suit-001": new Set(["S", "M", "L", "XL", "2XL", "3XL", "4XL"]),
+};
 const COLOURS = new Set(["Black", "Midnight Navy", "Charcoal"]);
 const COUNTRIES = new Set(["US", "GB", "CH", "NO", "IS", "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
 function json(data, status = 200) {
@@ -55,7 +60,7 @@ export async function onRequestPost({ request, env }) {
     const size = clean(line?.size, 5);
     const colour = clean(line?.colour, 30);
     const quantity = Number(line?.quantity);
-    if (!product || !SIZES.has(size) || !COLOURS.has(colour) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+    if (!product || !SIZES_BY_PRODUCT[line?.productId]?.has(size) || !COLOURS.has(colour) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
       return json({ error: "One or more items in your bag are invalid. Please return to your bag and check the selections." }, 400);
     }
     amount += product.price * quantity;
