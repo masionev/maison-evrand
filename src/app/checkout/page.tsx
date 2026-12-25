@@ -111,7 +111,7 @@ export default function CheckoutPage() {
       <section className="mx-auto max-w-6xl px-6 py-14 md:py-20">
         <p className="text-[9px] tracking-[0.25em] text-[#C4AD89]">MAISON ÉVRAND / ORDER ENQUIRY</p>
         <h1 className="mt-4 font-serif text-5xl md:text-6xl">Your enquiry.</h1>
-        <p className="mt-5 max-w-2xl text-sm leading-7 text-[#22221F]/70">Before payment, we personally verify the selected product, size, colour, supplier availability and delivery cost for your destination. No payment is taken at this stage.</p>
+        <p className="mt-5 max-w-2xl text-sm leading-7 text-[#22221F]/70">Your selection is sent to our fulfilment team. We confirm the selected size, colour and delivery cost for your destination before payment. No payment is taken now.</p>
         {!ready ? <p className="mt-10 text-sm">Loading your selection…</p> : !enriched.length ? (
           <div className="mt-10 border-y border-[#C4AD89] py-10">
             <p className="text-sm">Your shopping bag is empty.</p>
@@ -120,7 +120,7 @@ export default function CheckoutPage() {
         ) : (
           <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_360px]">
             <form onSubmit={submit} className="space-y-7">
-              {submittedReference && <div role="status" className="border border-[#C4AD89] bg-[#EAE3D8] p-5 text-sm leading-7"><p className="font-medium">Your enquiry has been saved.</p><p>Reference: <strong>{submittedReference}</strong></p><p>We’ll verify product availability and shipping charges. Within <strong>24–48 hours</strong>, you’ll receive a payment email with the product price and confirmed shipping charges. No payment has been taken yet.</p><p className="mt-3">When our team sends your payment email, please check your Inbox and also your <strong>Spam or Junk</strong> folder. You can add our email address to your contacts to help receive future order updates.</p></div>}
+              {submittedReference && <div role="status" className="border border-[#C4AD89] bg-[#EAE3D8] p-5 text-sm leading-7"><p className="font-medium">Your enquiry has been saved.</p><p>Reference: <strong>{submittedReference}</strong></p><p>We’ll confirm fulfilment and shipping charges. Within <strong>24–48 hours</strong>, you’ll receive a secure payment email with the final order total. No payment has been taken yet.</p><p className="mt-3">When our team sends your payment email, please check your Inbox and also your <strong>Spam or Junk</strong> folder. You can add our email address to your contacts to help receive future order updates.</p></div>}
               <section>
                 <h2 className="font-serif text-2xl">Contact details</h2>
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -141,10 +141,10 @@ export default function CheckoutPage() {
                 </div>
               </section>
               <div className="border-t border-[#C4AD89] pt-6">
-                <p className="text-xs leading-6 text-[#22221F]/65">Submitting this enquiry does not charge your card or confirm an order. We will verify availability and shipping, then send your payment email within 24–48 hours with the confirmed product and shipping charges.</p>
+                <p className="text-xs leading-6 text-[#22221F]/65">Submitting this request does not charge your card. We will confirm fulfilment and shipping, then send your secure payment email within 24–48 hours with the final order total.</p>
                 <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Please check your Inbox and your <strong>Spam or Junk</strong> folder for our payment email after our team has reviewed your enquiry. You may add our email address to your contacts to help receive future order updates.</p>
                 {error && <p role="alert" className="mt-4 border border-red-800/30 bg-red-50/60 p-4 text-sm text-red-900">{error}</p>}
-                <button type="submit" disabled={submitting || Boolean(submittedReference)} className="mt-6 w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F] disabled:cursor-not-allowed disabled:opacity-50">{submitting ? "SUBMITTING ENQUIRY…" : submittedReference ? "ENQUIRY SUBMITTED" : "SUBMIT ORDER ENQUIRY"}</button>
+                <button type="submit" disabled={submitting || Boolean(submittedReference)} className="mt-6 w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F] disabled:cursor-not-allowed disabled:opacity-50">{submitting ? "SUBMITTING ENQUIRY…" : submittedReference ? "ENQUIRY SUBMITTED" : "SEND ORDER REQUEST — NO PAYMENT YET"}</button>
               </div>
             </form>
             <aside className="h-fit border border-[#C4AD89] p-6">
