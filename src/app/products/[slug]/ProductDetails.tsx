@@ -32,7 +32,7 @@ export default function ProductDetails({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [sizeError, setSizeError] = useState("");
-  const displayPrice = `${product.price.toFixed(2)} USD`;
+  const displayPrice = `$${product.price.toFixed(2)} USD`;
 
   const addToBag = () => {
     if (!size) { setSizeError("Please select a size before adding this piece to your bag."); return; }
