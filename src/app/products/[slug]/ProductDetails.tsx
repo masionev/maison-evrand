@@ -70,13 +70,13 @@ export default function ProductDetails({ product }: { product: Product }) {
             <fieldset><legend className="text-[9px] tracking-[0.18em]">SELECT COLOUR</legend><div className="mt-3 flex flex-wrap gap-3">{PRODUCT_COLOURS.map(option => <button key={option} type="button" onClick={() => { setColour(option); setAdded(false); }} aria-pressed={colour === option} aria-label={option} title={option} className={`flex items-center gap-2 border px-3 py-2 text-xs transition ${colour === option ? "border-[#22221F] bg-white/60" : "border-transparent"}`}><span className="h-5 w-5 rounded-full border border-black/15" style={{backgroundColor:COLOUR_SWATCHES[option]}}/><span>{option}</span>{colour === option && <span aria-hidden="true">✓</span>}</button>)}</div></fieldset>
             <div className="max-w-[140px]"><label htmlFor="quantity" className="text-[9px] tracking-[0.18em]">QUANTITY</label><input id="quantity" type="number" min="1" max="10" value={quantity} onChange={e => setQuantity(Math.min(10, Math.max(1, Number(e.target.value) || 1)))} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"/></div>
           </div>
-          <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Please note: your selected size and colour are checked against fulfilment availability after your order is received.</p>
+          <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Fulfilled through our specialist production partners. We confirm your selected size and colour before payment.</p>
           <button type="button" onClick={addToBag} className="mt-7 w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.22em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">ADD TO SHOPPING BAG</button>
           {added && <p role="status" className="mt-3 text-sm">Added to your shopping bag. <Link href="/bag" className="underline underline-offset-4">View bag</Link></p>}
           <a href={enquiryLink} className="mt-4 block w-full border border-[#22221F] px-7 py-4 text-center text-[9px] tracking-[0.22em] transition hover:bg-[#C4AD89]">ENQUIRE ABOUT THIS PIECE ↗</a>
           <div className="mt-8 border-t border-[#C4AD89] pt-6">
             <p className="text-[9px] tracking-[0.22em]">BEFORE YOU ORDER</p>
-            <p className="mt-3 text-sm leading-7 text-[#22221F]/70">Sending an enquiry does not take payment or confirm an order. We verify the item and delivery details first. If a later paid order cannot be fulfilled, we will contact you and arrange the appropriate remedy under the applicable terms and law.</p>
+            <p className="mt-3 text-sm leading-7 text-[#22221F]/70">Your selection is sent to our fulfilment team first. We confirm the selected variant and delivery details, then provide a secure payment link. No payment is taken until you choose to pay.</p>
           </div>
           <section id="customer-reviews" className="mt-12 border-t border-[#C4AD89] pt-8">
             <p className="text-[9px] tracking-[0.24em] text-[#C4AD89]">CUSTOMER VOICES</p>
