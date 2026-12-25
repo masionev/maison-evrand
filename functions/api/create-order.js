@@ -1,13 +1,7 @@
 const CATALOG = {
-  "suit-001": { name: "Signature Tailored Suit", price: 17999 },
-  "blazer-001": { name: "European Blazer", price: 11999 },
-  "trouser-001": { name: "Signature Tailored Trousers", price: 8499 },
-};
-const SIZES_BY_PRODUCT = {
-  "blazer-001": new Set(["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"]),
-  "trouser-001": new Set(["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"]),
-  // The coordinated suit is limited by its PeaPrint trouser component (up to 4XL).
-  "suit-001": new Set(["S", "M", "L", "XL", "2XL", "3XL", "4XL"]),
+  "suit-001": { name: "Signature Tailored Suit", price: 14999, sizes: new Set(["S", "M", "L", "XL", "2XL", "3XL", "4XL"]) },
+  "blazer-001": { name: "European Blazer", price: 9999, sizes: new Set(["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"]) },
+  "trouser-001": { name: "Signature Tailored Trousers", price: 6999, sizes: new Set(["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"]) },
 };
 const COLOURS = new Set(["Black", "Midnight Navy", "Charcoal"]);
 const COUNTRIES = new Set(["US", "GB", "CH", "NO", "IS", "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
@@ -27,8 +21,7 @@ export async function onRequestPost({ request, env }) {
   const ipHash = Array.from(new Uint8Array(ipHashBytes), byte => byte.toString(16).padStart(2, "0")).join("");
   try {
     await env.DB.prepare("DELETE FROM checkout_rate_limits WHERE created_at < datetime('now', '-1 day')").run();
-    const recent = await env.DB.prepare("SELECT COUNT(*) AS attempts FROM checkout_rate_limits WHERE ip_hash = ? AND created_at >= datetime('now', '-15 minutes')")
-      .bind(ipHash).first();
+    const recent = await env.DB.prepare("SELECT COUNT(*) AS attempts FROM checkout_rate_limits WHERE ip_hash = ? AND created_at >= datetime('now', '-15 minutes')").bind(ipHash).first();
     if ((recent?.attempts || 0) >= 8) return json({ error: "Too many checkout attempts. Please wait a few minutes or contact support." }, 429);
     await env.DB.prepare("INSERT INTO checkout_rate_limits (ip_hash) VALUES (?)").bind(ipHash).run();
   } catch {
@@ -49,7 +42,7 @@ export async function onRequestPost({ request, env }) {
     postal: clean(body?.customer?.postal, 30),
     country: clean(body?.customer?.country, 2).toUpperCase(),
   };
-  if (customer.name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) || customer.phone.length < 7 || customer.address1.length < 3 || customer.city.length < 2 || customer.postal.length < 2 || !COUNTRIES.has(customer.country)) {
+  if (customer.name.length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customer.email) || customer.phone.length < 7 || customer.address1.length < 3 || customer.city.length < 2 || customer.postal.length < 2 || !COUNTRIES.has(customer.country)) {
     return json({ error: "Enter a valid name, email, phone number and complete delivery address in a supported US or European country." }, 400);
   }
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 10) return json({ error: "Your shopping bag is empty or contains too many items." }, 400);
@@ -60,7 +53,7 @@ export async function onRequestPost({ request, env }) {
     const size = clean(line?.size, 5);
     const colour = clean(line?.colour, 30);
     const quantity = Number(line?.quantity);
-    if (!product || !SIZES_BY_PRODUCT[line?.productId]?.has(size) || !COLOURS.has(colour) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
+    if (!product || !product.sizes.has(size) || !COLOURS.has(colour) || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
       return json({ error: "One or more items in your bag are invalid. Please return to your bag and check the selections." }, 400);
     }
     amount += product.price * quantity;
