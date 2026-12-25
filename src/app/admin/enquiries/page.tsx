@@ -77,7 +77,7 @@ export default function AdminEnquiriesPage() {
   };
   const createRazorpayPaymentLink = async (enquiry: Enquiry) => {
     const raw = shippingById[enquiry.id] ?? "";
-    if (!/^\\d+(\\.\\d{1,2})?$/.test(raw)) { setError("Enter supplier-confirmed shipping in USD, for example 18.50."); return; }
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) { setError("Enter supplier-confirmed shipping in USD, for example 18.50."); return; }
     if (!window.confirm("Create a USD payment link for " + money(enquiry.item_subtotal_minor + Math.round(Number(raw) * 100)) + "? Razorpay email and SMS notifications will be OFF. You will send the link manually from Gmail.")) return;
     setPaymentBusy(enquiry.id); setError("");
     try {
