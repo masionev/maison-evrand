@@ -1,7 +1,7 @@
 const CATALOG = {
-  "suit-001": { name: "Signature Tailored Suit", price: 14999, sizes: new Set(["S", "M", "L", "XL", "2XL", "3XL", "4XL"]) },
-  "blazer-001": { name: "European Blazer", price: 9999, sizes: new Set(["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"]) },
-  "trouser-001": { name: "Signature Tailored Trousers", price: 6999, sizes: new Set(["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"]) },
+  "suit-001": { name: "Signature Tailored Suit", price: 17999, sizes: new Set(["S", "M", "L", "XL", "2XL", "3XL", "4XL"]) },
+  "blazer-001": { name: "European Blazer", price: 11999, sizes: new Set(["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"]) },
+  "trouser-001": { name: "Signature Tailored Trousers", price: 8499, sizes: new Set(["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"]) },
 };
 const COLOURS = new Set(["Black", "Midnight Navy", "Charcoal"]);
 const COUNTRIES = new Set(["US", "GB", "CH", "NO", "IS", "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
