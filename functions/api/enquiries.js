@@ -1,7 +1,7 @@
 const CATALOG = {
-  "blazer-001": { name: "European Blazer", price: 11999, sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"] },
-  "trouser-001": { name: "Signature Tailored Trousers", price: 8499, sizes: ["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"] },
-  "suit-001": { name: "Signature Tailored Suit", price: 17999, sizes: ["S", "M", "L", "XL", "2XL", "3XL", "4XL"] },
+  "blazer-001": { name: "European Blazer", price: 9999, sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"] },
+  "trouser-001": { name: "Signature Tailored Trousers", price: 6999, sizes: ["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"] },
+  "suit-001": { name: "Signature Tailored Suit", price: 14999, sizes: ["S", "M", "L", "XL", "2XL", "3XL", "4XL"] },
 };
 const SIZES = new Set(["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"]);
 const COLOURS = new Set(["Black", "Midnight Navy", "Charcoal"]);
@@ -29,7 +29,7 @@ export async function onRequestPost({ request, env }) {
     address1: clean(c.address1, 150), address2: clean(c.address2, 150), city: clean(c.city, 100),
     region: clean(c.region, 100), postal: clean(c.postal, 30), country: clean(c.country, 2).toUpperCase(),
   };
-  if (customer.name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) ||
+  if (customer.name.length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customer.email) ||
       customer.phone.length < 7 || customer.address1.length < 3 || customer.city.length < 2 ||
       customer.postal.length < 2 || !COUNTRIES.has(customer.country)) {
     return json({ error: "Enter a valid name, email, phone number and complete delivery address in a supported country." }, 400);
@@ -54,14 +54,11 @@ export async function onRequestPost({ request, env }) {
   const ipHash = await hashIp(ip);
   try {
     await env.DB.prepare("DELETE FROM customer_enquiry_rate_limits WHERE created_at < datetime('now', '-2 days')").run();
-    const recent = await env.DB.prepare("SELECT COUNT(*) AS total FROM customer_enquiry_rate_limits WHERE ip_hash = ? AND created_at >= datetime('now', '-1 day')")
-      .bind(ipHash).first();
+    const recent = await env.DB.prepare("SELECT COUNT(*) AS total FROM customer_enquiry_rate_limits WHERE ip_hash = ? AND created_at >= datetime('now', '-1 day')").bind(ipHash).first();
     if ((recent?.total || 0) >= 20) return json({ error: "For security, this address can submit up to 20 enquiries in 24 hours. Please try again later or contact maison.evrand.support@gmail.com." }, 429);
     await env.DB.prepare("INSERT INTO customer_enquiry_rate_limits (ip_hash) VALUES (?)").bind(ipHash).run();
   } catch { return json({ error: "The enquiry protection service is temporarily unavailable. Please try again later." }, 503); }
-
   const id = "ME-" + crypto.randomUUID().toUpperCase();
-  const enquiry = { id, ...customer, items, subtotal };
   try {
     await env.DB.prepare(`INSERT INTO customer_enquiries (
       id, customer_name, customer_email, customer_phone, address_line1, address_line2,
@@ -72,7 +69,5 @@ export async function onRequestPost({ request, env }) {
   } catch {
     return json({ error: "We could not save your enquiry securely. Please email maison.evrand.support@gmail.com instead." }, 503);
   }
-  // The migration's support_email_status constraint only permits pending,
-  // sent or failed. Leave its default untouched: no email is sent here.
   return json({ ok: true, enquiry_reference: id, support_notified: false, email_status: "not_sent" }, 201);
 }
