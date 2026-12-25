@@ -83,12 +83,12 @@ export default function AdminEnquiriesPage() {
     const link = manualLinkById[enquiry.id] ?? "";
     if (!/^\d+(\.\d{1,2})?$/.test(raw)) { setError("Enter verified shipping in USD, for example 18.50."); return; }
     if (!link.trim()) { setError("Paste the payment link URL created in Razorpay."); return; }
-    if (!/^plink_[A-Za-z0-9]+$/.test(linkId.trim())) { setError("Enter the Razorpay payment link ID (starts with plink_)."); return; }
+    if (!/^plink_[A-Za-z0-9]+$/.test((razorpayLinkIdById[enquiry.id] ?? "").trim())) { setError("Enter the Razorpay payment link ID (starts with plink_)."); return; }
     setPaymentBusy(enquiry.id); setError("");
     try {
       const response = await fetch("/api/admin/enquiries", { method: "POST", headers: {
         "Content-Type": "application/json", "x-admin-review-token": token,
-      }, body: JSON.stringify({ id: enquiry.id, shipping_minor: Math.round(Number(raw) * 100), payment_link_url: link, razorpay_payment_link_id: linkId.trim() }) });
+      }, body: JSON.stringify({ id: enquiry.id, shipping_minor: Math.round(Number(raw) * 100), payment_link_url: link, razorpay_payment_link_id: (razorpayLinkIdById[enquiry.id] ?? "").trim() }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not save payment link.");
       setPaymentLinks(current => ({ ...current, [enquiry.id]: data.payment_url }));
