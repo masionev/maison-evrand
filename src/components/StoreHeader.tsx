@@ -35,6 +35,7 @@ export default function StoreHeader() {
         <Link href="/" aria-label="Maison Évrand home" className="whitespace-nowrap font-serif text-[15px] tracking-[0.16em] sm:text-base md:text-[19px] md:tracking-[0.2em]">MAISON ÉVRAND</Link>
         <nav aria-label="Main navigation" className="hidden items-center gap-8 lg:flex">
           <Link href="/#collection" className="text-[9px] tracking-[0.19em] transition-colors hover:text-[#C4AD89]">COLLECTION</Link>
+          <Link href="/track-order" className="text-[9px] tracking-[0.19em] transition-colors hover:text-[#C4AD89]">TRACK ORDER</Link>
           <Link href="/#house" className="text-[9px] tracking-[0.19em] transition-colors hover:text-[#C4AD89]">THE HOUSE</Link>
           <Link href="/#standard" className="text-[9px] tracking-[0.19em] transition-colors hover:text-[#C4AD89]">OUR STANDARD</Link>
           <a href="mailto:maison.evrand.support@gmail.com" className="text-[9px] tracking-[0.19em] transition-colors hover:text-[#C4AD89]">CONTACT</a>
@@ -47,6 +48,7 @@ export default function StoreHeader() {
             <summary aria-label="Open navigation menu" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center transition-colors hover:text-[#C4AD89] [&::-webkit-details-marker]:hidden"><Icon name="menu"/></summary>
             <nav aria-label="Mobile navigation" className="absolute right-0 top-[calc(100%+14px)] w-64 border border-[#C4AD89]/60 bg-[#22221F] p-3 shadow-2xl">
               <Link href="/#collection" className="block border-b border-[#F3EFE7]/10 px-4 py-4 text-[10px] tracking-[0.17em] hover:text-[#C4AD89]">COLLECTION</Link>
+              <Link href="/track-order" className="block border-b border-[#F3EFE7]/10 px-4 py-4 text-[10px] tracking-[0.17em] hover:text-[#C4AD89]">TRACK ORDER</Link>
               <Link href="/#house" className="block border-b border-[#F3EFE7]/10 px-4 py-4 text-[10px] tracking-[0.17em] hover:text-[#C4AD89]">THE HOUSE</Link>
               <Link href="/#standard" className="block border-b border-[#F3EFE7]/10 px-4 py-4 text-[10px] tracking-[0.17em] hover:text-[#C4AD89]">OUR STANDARD</Link>
               <Link href="/account" className="block border-b border-[#F3EFE7]/10 px-4 py-4 text-[10px] tracking-[0.17em] hover:text-[#C4AD89]">MY ACCOUNT</Link>
