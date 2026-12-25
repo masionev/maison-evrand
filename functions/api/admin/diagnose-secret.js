@@ -21,7 +21,9 @@ export async function onRequestGet({ request, env }) {
   return json({
     ok: true,
     environment: "preview-diagnostic",
-    admin_api_secret_configured: Boolean(env.ADMIN_API_SECRET && env.ADMIN_API_SECRET.length >= 32),
+    admin_api_secret_present: typeof env.ADMIN_API_SECRET === "string" && env.ADMIN_API_SECRET.length > 0,
+    admin_api_secret_length: typeof env.ADMIN_API_SECRET === "string" ? env.ADMIN_API_SECRET.length : 0,
+    admin_api_secret_meets_minimum: typeof env.ADMIN_API_SECRET === "string" && env.ADMIN_API_SECRET.length >= 32,
     admin_review_token_configured: Boolean(env.ADMIN_REVIEW_TOKEN),
   });
 }
