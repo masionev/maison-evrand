@@ -38,13 +38,17 @@ Do not apply this migration or configure Production bindings until explicitly ap
 
 
 ## Verified-shipping payment links (Preview)
-- Apply `migrations/0005_verified_shipping_payment_links.sql` to the Preview D1 database after migrations 0001–0004.
+
+- Apply `migrations/0005_verified_shipping_payment_links.sql` to the Preview D1 database after migrations 0001–0004. Do not apply migrations automatically from deployment.
 - Customer checkout remains an enquiry; no payment is collected at submission.
-- In `/admin/enquiries`, verify supplier availability and shipping, enter shipping in USD, then choose **CREATE & EMAIL RAZORPAY LINK**. The API creates a full-payment USD Payment Link and asks Razorpay to email it to the customer.
-- The API requires the Preview secret `PAYMENTS_ENABLED=verified-manual-approval` plus the existing Razorpay key secrets. Do not set this until the Razorpay account is confirmed eligible for the target currencies and international payment methods.
-- Configure the existing webhook URL `/api/razorpay-webhook` with the `payment_link.paid` event enabled. The signed webhook marks an enquiry paid only when the link and captured payment match the verified USD total.
-- Do not enable `DIRECT_CHECKOUT_ENABLED`; the legacy direct Checkout API remains separately disabled.
-- A payment-link creation with an uncertain provider result remains locked as `creating_link`; check Razorpay before any manual recovery to avoid duplicate links.
+- In `/admin/enquiries`, confirm the exact supplier variant and destination shipping, enter the verified shipping amount in USD, and deliberately click **CREATE PAYMENT LINK**.
+- The endpoint is restricted to the `cloudflare-preview` Pages branch, a Razorpay TEST key (`rzp_test_`), and `PAYMENT_LINKS_ENABLED=manual-admin-only`. It cannot create live payment links.
+- The API creates a full-payment USD Payment Link with `accept_partial=false`, exact enquiry `reference_id`, and `notify.email=false`, `notify.sms=false`, and `reminder_enable=false`. It never emails or texts the customer.
+- After the link is stored and verified against the enquiry total, use **OPEN PAYMENT EMAIL IN GMAIL** to prepare the customer email. Review and send it yourself.
+- Configure the Preview Razorpay webhook at `https://<preview-host>/api/razorpay-webhook` with the `payment_link.paid` event enabled. The signed webhook records payment only when the link reference, captured payment, amount, and USD currency match.
+- The endpoint atomically locks an enquiry before calling Razorpay. If the network outcome is uncertain, it leaves the enquiry in `creating_link`; check Razorpay Payment Links using the enquiry reference before attempting recovery. Never create a second link while the first result is uncertain.
+- Do not set `DIRECT_CHECKOUT_ENABLED`; the legacy direct Checkout API remains separately disabled.
+- Production/live payment-link creation is not part of this release and requires separate review and explicit approval.
 
 
 ## Order operations and shipment tracking (Preview code)
