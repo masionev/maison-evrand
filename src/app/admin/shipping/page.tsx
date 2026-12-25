@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import StoreHeader from "@/components/StoreHeader";
 
@@ -64,6 +65,7 @@ export default function AdminShippingPage() {
     <p className="text-[9px] tracking-[0.25em] text-[#C4AD89]">MAISON ÉVRAND / ADMIN</p>
     <h1 className="mt-4 font-serif text-5xl">Shipping rates.</h1>
     <p className="mt-4 max-w-2xl text-sm leading-7 text-[#22221F]/70">Enter only supplier-confirmed shipping prices. Rates are per item and destination. No rates are prefilled, and checkout must not charge a customer when any required rate is missing.</p>
+    <Link href="/admin/shipping-matrix" className="mt-5 inline-block border-b border-[#22221F] pb-2 text-[9px] tracking-[0.18em]">OPEN SIZE-SPECIFIC CHECKOUT SHIPPING MATRIX ↗</Link>
     <div className="mt-8 grid gap-4 border border-[#C4AD89] p-5 md:grid-cols-2">
       <label className="text-xs tracking-wider md:col-span-2">PRIVATE ADMIN REVIEW TOKEN<input type="password" value={token} onChange={e=>setToken(e.target.value)} className="mt-2 block w-full border border-[#C4AD89] bg-transparent p-3 text-sm tracking-normal"/></label>
       <button type="button" onClick={load} disabled={busy || !token} className="border border-[#22221F] px-4 py-3 text-xs disabled:opacity-50">LOAD SAVED RATES</button>
