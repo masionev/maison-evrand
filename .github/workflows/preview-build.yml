@@ -22,6 +22,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Verify approved product prices across storefront and APIs
+        run: node scripts/check-catalog-prices.mjs
       - name: Check Cloudflare Pages Function syntax
         run: |
           find functions -name '*.js' -print0 | xargs -0 -n1 node --check
