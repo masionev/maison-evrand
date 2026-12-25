@@ -39,11 +39,7 @@ export async function onRequestPatch({ request, env }) {
       return json({ ok: true });
     }
     if (body.action === "mark_paid") {
-      const result = await env.DB.prepare(`UPDATE customer_enquiries
-        SET payment_status = 'paid', paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
-        WHERE id = ? AND payment_status = 'link_created' AND payment_link_url IS NOT NULL`).bind(body.id).run();
-      if (result.meta?.changes !== 1) return json({ error: "Only an enquiry with a saved payment link can be marked paid. Verify payment in Razorpay first." }, 409);
-      return json({ ok: true });
+      return json({ error: "Payment is recorded only from Razorpay's signed payment_link.paid webhook. Do not mark it manually; check the Razorpay payment status and webhook configuration." }, 409);
     }
     if (!["new", "reviewing", "replied", "closed"].includes(body?.status)) return json({ error: "Choose a valid enquiry status." }, 400);
     const result = await env.DB.prepare("UPDATE customer_enquiries SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
@@ -62,7 +58,8 @@ export async function onRequestPost({ request, env }) {
   const id = typeof body?.id === "string" ? body.id : "";
   const shipping = Number(body?.shipping_minor);
   const rawUrl = typeof body?.payment_link_url === "string" ? body.payment_link_url.trim() : "";
-  if (!/^ME-[A-F0-9-]{36}$/i.test(id) || !Number.isSafeInteger(shipping) || shipping < 0 || shipping > 1000000) {
+  const paymentLinkId = typeof body?.razorpay_payment_link_id === "string" ? body.razorpay_payment_link_id.trim() : "";
+  if (!/^ME-[A-F0-9-]{36}$/i.test(id) || !/^plink_[A-Za-z0-9]+$/.test(paymentLinkId) || !Number.isSafeInteger(shipping) || shipping < 0 || shipping > 1000000) {
     return json({ error: "Enter a valid enquiry reference and verified shipping amount in USD cents." }, 400);
   }
   let parsed;
@@ -77,8 +74,10 @@ export async function onRequestPost({ request, env }) {
     const total = enquiry.item_subtotal_minor + shipping;
     if (!Number.isSafeInteger(total) || total <= 0 || total > 2000000) return json({ error: "The verified total is outside the permitted range." }, 400);
     const result = await env.DB.prepare(`UPDATE customer_enquiries
-      SET shipping_minor = ?, final_total_minor = ?, payment_link_url = ?, payment_status = 'link_created', updated_at = CURRENT_TIMESTAMP
-      WHERE id = ? AND payment_status = 'unpaid' AND payment_link_url IS NULL`).bind(shipping, total, parsed.toString(), id).run();
+      SET shipping_minor = ?, final_total_minor = ?, payment_link_url = ?, razorpay_payment_link_id = ?,
+          payment_status = 'link_created', updated_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND payment_status = 'unpaid' AND payment_link_url IS NULL
+        AND razorpay_payment_link_id IS NULL`).bind(shipping, total, parsed.toString(), paymentLinkId, id).run();
     if (result.meta?.changes !== 1) return json({ error: "This enquiry changed. Reload and try again." }, 409);
     return json({ ok: true, payment_url: parsed.toString(), amount_minor: total, currency: "USD" });
   } catch { return json({ error: "Could not save the manual payment link." }, 503); }
