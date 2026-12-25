@@ -1,4 +1,4 @@
-import { sendOrderConfirmationOnce } from "../../_shared/order-email.js";
+import { sendOrderConfirmationOnce, sendShippingUpdateOnce } from "../../_shared/order-email.js";
 const ALLOWED_FULFILMENT = new Set(["pending", "availability_check", "ordered", "shipped", "delivered", "cancelled"]);
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -20,7 +20,7 @@ export async function onRequestGet({ request, env }) {
     const result = await env.DB.prepare(`SELECT order_id, razorpay_order_id, razorpay_payment_id, customer_name,
       customer_email, customer_phone, address_line1, address_line2, city, state_region, postal_code,
       country_code, amount_minor, currency, items_json, payment_status, fulfilment_status,
-      refund_status, confirmation_email_status, confirmation_email_sent_at, created_at, updated_at
+      refund_status, confirmation_email_status, confirmation_email_sent_at, tracking_number, tracking_url, shipping_email_status, shipping_email_sent_at, created_at, updated_at
       FROM orders ORDER BY created_at DESC LIMIT ?`).bind(limit).all();
     return json({ orders: result.results || [] });
   } catch { return json({ error: "Order records are unavailable. Confirm the latest D1 migration has been applied." }, 503); }
@@ -29,13 +29,29 @@ export async function onRequestPatch({ request, env }) {
   if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
-  if (typeof body?.order_id !== "string" || !ALLOWED_FULFILMENT.has(body?.fulfilment_status)) return json({ error: "Invalid order status." }, 400);
+  if (typeof body?.order_id !== "string") return json({ error: "Invalid order reference." }, 400);
   try {
+    if (body.action === "set_tracking") {
+      const trackingNumber = typeof body.tracking_number === "string" ? body.tracking_number.trim().slice(0, 100) : "";
+      let trackingUrl;
+      try { trackingUrl = new URL(body.tracking_url); } catch { return json({ error: "Enter a valid carrier tracking URL." }, 400); }
+      if (!trackingNumber || trackingUrl.protocol !== "https:" || trackingUrl.username || trackingUrl.password) {
+        return json({ error: "Enter a tracking number and secure HTTPS tracking URL." }, 400);
+      }
+      const result = await env.DB.prepare(`UPDATE orders SET tracking_number = ?, tracking_url = ?,
+        fulfilment_status = 'shipped', shipping_email_status = 'pending', updated_at = CURRENT_TIMESTAMP
+        WHERE order_id = ? AND payment_status IN ('paid', 'partially_refunded')`)
+        .bind(trackingNumber, trackingUrl.toString(), body.order_id).run();
+      if (result.meta?.changes !== 1) return json({ error: "Paid order not found or tracking was not saved." }, 404);
+      const email = await sendShippingUpdateOnce(env, body.order_id);
+      return json({ ok: true, email_sent: email.sent, email_status: email.reason || "sent" });
+    }
+    if (!ALLOWED_FULFILMENT.has(body?.fulfilment_status)) return json({ error: "Invalid order status." }, 400);
     const result = await env.DB.prepare("UPDATE orders SET fulfilment_status = ?, updated_at = CURRENT_TIMESTAMP WHERE order_id = ? AND payment_status IN ('paid', 'partially_refunded')")
       .bind(body.fulfilment_status, body.order_id).run();
     if (result.meta?.changes !== 1) return json({ error: "Paid order not found or status unchanged." }, 404);
     return json({ ok: true });
-  } catch { return json({ error: "Order status could not be updated." }, 503); }
+  } catch { return json({ error: "Order status or tracking could not be updated. Confirm the tracking migration is installed." }, 503); }
 }
 export async function onRequestPost({ request, env }) {
   if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
