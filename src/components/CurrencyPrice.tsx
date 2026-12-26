@@ -67,7 +67,7 @@ async function detectCurrency(): Promise<CurrencyState> {
   finally { currencyRequest = null; }
 }
 
-export default function CurrencyPrice({ amount, className = "", showNote = true }: { amount: number; className?: string; showNote?: boolean }) {
+export default function CurrencyPrice({ amount, className = "" }: { amount: number; className?: string }) {
   const [currency, setCurrency] = useState<CurrencyState>({ code: "USD", rate: 1, ready: false });
 
   useEffect(() => {
@@ -89,7 +89,6 @@ export default function CurrencyPrice({ amount, className = "", showNote = true 
     <span className={className}>
       {formatted}
       {currency.code !== "USD" && <span className="ml-1 text-[0.72em] tracking-normal">{currency.code}</span>}
-      {showNote && <span className="ml-2 block text-[9px] font-sans tracking-[0.08em] text-current/55">Approximate local display · charged in USD</span>}
     </span>
   );
 }
