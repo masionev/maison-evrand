@@ -28,7 +28,7 @@ export default function AdminOrdersPage() {
 
   async function loadOrders() {
     if (!secret.trim()) { setError("Enter the private Admin API secret."); return; }
-    setBusy("load"); setError(""); setNotice("");
+    setBusy("load"); setError("");
     try {
       const response = await fetch("/api/admin/orders?limit=100", {
         headers: { Authorization: "Bearer " + secret }, cache: "no-store",
