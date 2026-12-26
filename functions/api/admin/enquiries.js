@@ -56,6 +56,63 @@ export async function onRequestPost({ request, env }) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
   const id = typeof body?.id === "string" ? body.id : "";
+  if (body?.action === "create_payment_link") {
+    const shipping = Number(body?.shipping_minor);
+    if (!/^ME-[A-F0-9-]{36}$/i.test(id) || !Number.isSafeInteger(shipping) || shipping < 0 || shipping > 1000000) {
+      return json({ error: "Enter a valid enquiry reference and verified shipping amount in USD cents." }, 400);
+    }
+    if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ error: "Razorpay API credentials are not configured in this Preview environment." }, 503);
+    let locked = false;
+    try {
+      const enquiry = await env.DB.prepare(`SELECT customer_name, customer_email, customer_phone, item_subtotal_minor, currency, payment_status, payment_link_url FROM customer_enquiries WHERE id = ?`).bind(id).first();
+      if (!enquiry) return json({ error: "Enquiry not found." }, 404);
+      if (enquiry.currency !== "USD") return json({ error: "Only verified USD enquiries can receive a payment link." }, 409);
+      if (enquiry.payment_status !== "unpaid" || enquiry.payment_link_url) return json({ error: "This enquiry already has payment activity or a saved link. Reload before continuing." }, 409);
+      const total = enquiry.item_subtotal_minor + shipping;
+      if (!Number.isSafeInteger(total) || total <= 0 || total > 2000000) return json({ error: "The verified total is outside the permitted range." }, 400);
+      const claim = await env.DB.prepare(`UPDATE customer_enquiries SET payment_status = 'creating_link', shipping_minor = ?, final_total_minor = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status = 'unpaid' AND payment_link_url IS NULL AND razorpay_payment_link_id IS NULL`).bind(shipping, total, id).run();
+      if (claim.meta?.changes !== 1) return json({ error: "Another request has already started for this enquiry. Reload the enquiry before trying again." }, 409);
+      locked = true;
+      const auth = "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET);
+      const providerResponse = await fetch("https://api.razorpay.com/v1/payment_links", {
+        method: "POST",
+        headers: { "Authorization": auth, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: total,
+          currency: "USD",
+          accept_partial: false,
+          reference_id: id,
+          description: "Maison Évrand customer enquiry " + id,
+          customer: { name: enquiry.customer_name, email: enquiry.customer_email, contact: enquiry.customer_phone },
+          notify: { sms: false, email: false },
+          reminder_enable: false,
+          notes: { enquiry_id: id, brand: "Maison Évrand" }
+        }),
+        signal: AbortSignal.timeout(20000)
+      });
+      const providerLink = await providerResponse.json().catch(() => ({}));
+      if (!providerResponse.ok) {
+        await env.DB.prepare(`UPDATE customer_enquiries SET payment_status = 'unpaid', shipping_minor = NULL, final_total_minor = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status = 'creating_link' AND razorpay_payment_link_id IS NULL`).bind(id).run();
+        locked = false;
+        return json({ error: providerLink.error?.description || "Razorpay declined the payment-link request. Check the Razorpay account and try again." }, 422);
+      }
+      const paymentLinkId = typeof providerLink.id === "string" ? providerLink.id : "";
+      const providerUrl = typeof providerLink.short_url === "string" ? providerLink.short_url : "";
+      let parsed;
+      try { parsed = new URL(providerUrl); } catch { return json({ error: "Razorpay may have created the link, but its response could not be safely verified. This enquiry is locked to prevent duplicate links. Check Razorpay before recovery." }, 502); }
+      if (!/^plink_[A-Za-z0-9]+$/.test(paymentLinkId) || parsed.protocol !== "https:" || !["rzp.io", "razorpay.com", "www.razorpay.com"].includes(parsed.hostname) || providerLink.amount !== total || providerLink.currency !== "USD" || providerLink.reference_id !== id) {
+        return json({ error: "Razorpay may have created a link, but its details did not pass verification. This enquiry is locked to prevent duplicates. Check Razorpay before recovery." }, 502);
+      }
+      const saved = await env.DB.prepare(`UPDATE customer_enquiries SET payment_status = 'link_created', payment_link_url = ?, razorpay_payment_link_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status = 'creating_link'`).bind(parsed.toString(), paymentLinkId, id).run();
+      if (saved.meta?.changes !== 1) return json({ error: "Razorpay created the link, but the enquiry could not be updated. Do not create another link; check Razorpay and the admin enquiry." }, 503);
+      locked = false;
+      return json({ ok: true, payment_url: parsed.toString(), amount_minor: total, currency: "USD", razorpay_verified: true });
+    } catch {
+      // A network timeout can happen after Razorpay creates a link. Keep the
+      // creating_link lock; check Razorpay before any manual recovery.
+      return json({ error: "The Razorpay request did not finish clearly. The enquiry is locked to prevent duplicate charges. Check Razorpay before retrying." }, 504);
+    }
+  }
   const shipping = Number(body?.shipping_minor);
   const rawUrl = typeof body?.payment_link_url === "string" ? body.payment_link_url.trim() : "";
   const paymentLinkId = typeof body?.razorpay_payment_link_id === "string" ? body.razorpay_payment_link_id.trim() : "";
