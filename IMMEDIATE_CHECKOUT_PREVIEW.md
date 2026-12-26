@@ -10,7 +10,7 @@ This release prepares the Maison Évrand customer checkout and payment lifecycle
 - Missing or unverified rates block payment.
 - Razorpay order creation is restricted to the `cloudflare-preview` branch and requires explicit environment flags plus a Live-mode key prefix.
 - Payment confirmation is verified server-side against Razorpay, including the order, amount, currency and signature.
-- The existing webhook records captured/failed payments and sends one confirmation email after payment is verified.
+- The existing webhook records captured/failed payments and sends one payment-received email after payment is verified; the separate order-confirmation email requires explicit HQ approval.
 - The email includes item subtotal, delivery and total when the order breakdown is present.
 - No supplier order is automatically placed. Fulfilment remains pending until a team member confirms the supplier order and updates tracking.
 
