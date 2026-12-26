@@ -1,4 +1,4 @@
-import { sendOrderConfirmationOnce, sendShippingUpdateOnce } from "../../_shared/order-email.js";
+import { sendPaymentReceiptOnce, sendOrderConfirmationOnce, sendShippingUpdateOnce } from "../../_shared/order-email.js";
 const ALLOWED_FULFILMENT = new Set(["pending", "availability_check", "ordered", "shipped", "delivered", "cancelled"]);
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -70,6 +70,14 @@ export async function onRequestPost({ request, env }) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
   if (typeof body?.order_id !== "string" || typeof body?.action !== "string") return json({ error: "Order reference and action are required." }, 400);
+  if (body.action === "retry_payment_receipt_email") {
+    try {
+      await env.DB.prepare("UPDATE orders SET payment_receipt_email_status = 'pending' WHERE order_id = ? AND payment_status = 'paid' AND payment_receipt_email_status = 'sending' AND updated_at < datetime('now', '-10 minutes')")
+        .bind(body.order_id).run();
+      const result = await sendPaymentReceiptOnce(env, body.order_id);
+      return json({ ok: result.sent, result: result.reason || "sent" }, result.sent ? 200 : 409);
+    } catch { return json({ error: "Payment receipt email could not be retried." }, 503); }
+  }
   if (body.action === "approve_order") {
     try {
       const updated = await env.DB.prepare(`UPDATE orders SET
