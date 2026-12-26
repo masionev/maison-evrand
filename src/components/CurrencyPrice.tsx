@@ -76,18 +76,26 @@ export default function CurrencyPrice({ amount, className = "" }: { amount: numb
     return () => { active = false; };
   }, []);
 
-  let formatted = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+  let symbol = "$";
+  let numeric = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(amount);
   try {
-    formatted = new Intl.NumberFormat(undefined, {
+    const formatter = new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: currency.code,
+      currencyDisplay: "narrowSymbol",
       maximumFractionDigits: ["JPY", "KRW", "VND"].includes(currency.code) ? 0 : 2,
-    }).format(amount * currency.rate);
+    });
+    const parts = formatter.formatToParts(amount * currency.rate);
+    symbol = parts.find(part => part.type === "currency")?.value || symbol;
+    numeric = parts
+      .filter(part => part.type !== "currency" && part.type !== "literal")
+      .map(part => part.value)
+      .join("");
   } catch { /* Keep the USD fallback if a browser lacks a currency formatter. */ }
 
   return (
     <span className={className}>
-      {formatted}
+      {symbol}{numeric}
       {currency.code !== "USD" && <span className="ml-1 text-[0.72em] tracking-normal">{currency.code}</span>}
     </span>
   );
