@@ -55,3 +55,20 @@ The Razorpay webhook must also be configured with the existing `RAZORPAY_WEBHOOK
 - No payment was created or captured by this implementation.
 - No supplier order is automatically placed; Yoycol integration currently provides read-only catalog/shipping lookups, and the PeaPrint flow remains manual.
 - Taxes, duties, inventory availability, and delivery promises are not invented or included in the payable amount.
+
+
+## Payment receipt, approval and dispatch email lifecycle
+
+Apply `migrations/0010_order_approval_and_email_lifecycle.sql` to the Preview D1 database after the earlier order migrations and migration 0009.
+
+- A verified captured payment sends a payment-received email once. The email states that supplier availability is under review and that the order confirmation will follow within 24–48 hours.
+- Checkout records a 48-hour confirmation target in `confirmation_due_at`.
+- The order appears in HQ. The owner reviews supplier availability and explicitly selects **Approve & Email Customer**.
+- Only after that approval is recorded does the system send the separate order-confirmation email.
+- When the supplier dispatches, the owner enters the real carrier name, tracking number and HTTPS tracking URL. The customer receives one shipping email.
+- HQ displays customer contact/address details, Razorpay Order ID, Payment ID, payment receipt email status, approval status, confirmation email status and tracking details.
+- Unsent payment receipt and order confirmation emails can be retried from HQ. Email sending uses database status claims and Resend idempotency keys to guard against duplicate messages.
+
+Razorpay order notes include the Maison Évrand order reference, customer contact details, delivery address, item summary, subtotal, delivery charge and total. The complete order/address record remains in D1/HQ; Razorpay notes are a concise payment-side reference, not the only order database.
+
+The approval workflow does not automatically place supplier orders. The owner must verify supplier availability and coordinate Yoycol/PeaPrint fulfilment before approving.
