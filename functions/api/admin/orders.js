@@ -22,7 +22,7 @@ export async function onRequestGet({ request, env }) {
       country_code, amount_minor, currency, items_json, payment_status, fulfilment_status,
       refund_status, confirmation_email_status, confirmation_email_sent_at,
       payment_receipt_email_status, payment_receipt_email_sent_at, order_confirmation_email_status,
-      order_confirmation_email_sent_at, admin_approved_at, admin_approved_by,
+      order_confirmation_email_sent_at, confirmation_due_at, admin_approved_at, admin_approved_by,
       carrier_name, tracking_number, tracking_url, shipping_email_status, shipping_email_sent_at, created_at, updated_at
       FROM orders ORDER BY created_at DESC LIMIT ?`).bind(limit).all();
     return json({ orders: result.results || [] });
