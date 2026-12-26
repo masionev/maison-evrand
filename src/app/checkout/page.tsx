@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { CartLine, money, products } from "@/lib/store";
+import { CartLine, products } from "@/lib/store";
+import CurrencyPrice from "@/components/CurrencyPrice";
 import StoreHeader from "@/components/StoreHeader";
 
 const BAG_KEY = "maison-evrand-enquiry-bag";
@@ -149,11 +150,11 @@ export default function CheckoutPage() {
             </form>
             <aside className="h-fit border border-[#C4AD89] p-6">
               <h2 className="font-serif text-2xl">Enquiry summary</h2>
-              <div className="mt-6 space-y-5">{enriched.map((line, index) => <div key={`${line.productId}-${index}`} className="flex justify-between gap-4 border-b border-[#C4AD89]/60 pb-4 text-sm"><div className="flex min-w-0 items-start gap-3"><img src={line.product!.colourImages[line.colour as "Black" | "Midnight Navy" | "Charcoal"] || line.product!.image} alt={`${line.product!.name} in ${line.colour}`} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = line.product!.image; }} className="h-16 w-12 shrink-0 bg-[#F3EFE7] object-cover" /><div className="min-w-0"><p>{line.product!.name}</p><p className="mt-1 text-xs text-[#22221F]/60">{line.size} · {line.colour} · Qty {line.quantity}</p></div></div><span className="whitespace-nowrap tabular-nums">{money(line.product!.price * line.quantity)}</span></div>)}</div>
-              <div className="mt-6 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{money(total)}</span></div>
+              <div className="mt-6 space-y-5">{enriched.map((line, index) => <div key={`${line.productId}-${index}`} className="flex justify-between gap-4 border-b border-[#C4AD89]/60 pb-4 text-sm"><div className="flex min-w-0 items-start gap-3"><img src={line.product!.colourImages[line.colour as "Black" | "Midnight Navy" | "Charcoal"] || line.product!.image} alt={`${line.product!.name} in ${line.colour}`} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = line.product!.image; }} className="h-16 w-12 shrink-0 bg-[#F3EFE7] object-cover" /><div className="min-w-0"><p>{line.product!.name}</p><p className="mt-1 text-xs text-[#22221F]/60">{line.size} · {line.colour} · Qty {line.quantity}</p></div></div><span className="whitespace-nowrap tabular-nums"><CurrencyPrice amount={line.product!.price * line.quantity} showNote={false} /></span></div>)}</div>
+              <div className="mt-6 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums"><CurrencyPrice amount={total} showNote={false} /></span></div>
               <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Shipping</span><span className="text-right">To be confirmed</span></div>
               <div className="mt-2 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded; if applicable</span></div>
-              <p className="mt-4 text-xs leading-6 text-[#22221F]/60">This is the fixed product subtotal only. We will confirm shipping and any applicable taxes or duties for your destination before requesting payment. No extra amount is added until verified.</p>
+              <p className="mt-4 text-xs leading-6 text-[#22221F]/60">All displayed local amounts are approximate conversions from our fixed USD prices. This is the fixed product subtotal only. We will confirm shipping and any applicable taxes or duties for your destination before requesting payment. No extra amount is added until verified.</p>
               <Link href="/bag" className="mt-6 inline-block text-[9px] tracking-[0.15em] underline underline-offset-4">EDIT SHOPPING BAG</Link>
             </aside>
           </div>
