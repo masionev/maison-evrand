@@ -86,3 +86,45 @@ export async function sendShippingUpdateOnce(env, orderId) {
     return { sent: false, reason: "delivery_failed" };
   }
 }
+
+
+export async function sendEnquiryPaymentReceiptOnce(env, enquiryId) {
+  if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) return { sent: false, reason: "email_not_configured" };
+  const enquiry = await env.DB.prepare(`SELECT id, customer_name, customer_email, items_json, final_total_minor, currency, payment_receipt_email_status
+    FROM customer_enquiries WHERE id = ? AND payment_status = 'paid'`).bind(enquiryId).first();
+  if (!enquiry || enquiry.payment_receipt_email_status === "sent") return { sent: false, reason: "already_sent_or_missing" };
+  const claim = await env.DB.prepare(`UPDATE customer_enquiries SET payment_receipt_email_status = 'sending', updated_at = CURRENT_TIMESTAMP
+    WHERE id = ? AND payment_status = 'paid' AND payment_receipt_email_status IN ('pending', 'failed')`).bind(enquiryId).run();
+  if (claim.meta?.changes !== 1) return { sent: false, reason: "already_in_progress" };
+  let items = [];
+  try { items = JSON.parse(enquiry.items_json); } catch { items = []; }
+  const rows = items.map(item => '<tr><td style="padding:10px 0;border-bottom:1px solid #ddd">' +
+    escapeHtml(item.name) + ' — ' + escapeHtml(item.size) + ' / ' + escapeHtml(item.colour) +
+    ' × ' + escapeHtml(item.quantity) + '</td></tr>').join("");
+  const reference = escapeHtml(enquiry.id);
+  const total = new Intl.NumberFormat("en-US", { style: "currency", currency: enquiry.currency }).format(enquiry.final_total_minor / 100);
+  const html = '<div style="font-family:Arial,sans-serif;color:#222;max-width:600px;margin:auto;line-height:1.6">' +
+    '<h1 style="font-family:Georgia,serif">Maison Évrand</h1><p>Thank you, ' + escapeHtml(enquiry.customer_name) + '.</p>' +
+    '<p>Your payment has been received and verified. Your enquiry is now recorded as paid. Our team will confirm fulfilment availability and contact you with the next update.</p>' +
+    '<p><strong>Reference:</strong> ' + reference + '</p><table style="width:100%;border-collapse:collapse">' + rows +
+    '</table><p><strong>Total paid:</strong> ' + escapeHtml(total) + '</p><p>For assistance, contact <a href="mailto:' +
+    SUPPORT_EMAIL + '">' + SUPPORT_EMAIL + '</a>.</p></div>';
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json",
+        "Idempotency-Key": "maison-evrand-enquiry-payment-receipt-" + enquiry.id },
+      body: JSON.stringify({ from: env.RESEND_FROM_EMAIL, to: [enquiry.customer_email], reply_to: SUPPORT_EMAIL,
+        subject: "Maison Évrand — payment received (" + enquiry.id + ")", html }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error("Email provider rejected the message");
+    await env.DB.prepare("UPDATE customer_enquiries SET payment_receipt_email_status = 'sent', payment_receipt_email_sent_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+      .bind(enquiryId).run();
+    return { sent: true };
+  } catch {
+    await env.DB.prepare("UPDATE customer_enquiries SET payment_receipt_email_status = 'failed', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_receipt_email_status = 'sending'")
+      .bind(enquiryId).run();
+    return { sent: false, reason: "delivery_failed" };
+  }
+}
