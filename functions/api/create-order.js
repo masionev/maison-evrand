@@ -71,11 +71,28 @@ export async function onRequestPost({request,env}) {
   if(!Number.isSafeInteger(amount)||amount<=0||amount>3000000) return json({error:"The verified order total is outside the permitted range."},422);
   const internalOrderId="ME-"+crypto.randomUUID().toUpperCase();
   const receipt="ME"+crypto.randomUUID().replace(/-/g,"").slice(0,32);
+  const itemsSummary=items.map(item=>item.name+" / "+item.size+" / "+item.colour+" × "+item.quantity).join("; ").slice(0,256);
+  const deliveryAddress=[customer.address1,customer.address2].filter(Boolean).join(", ").slice(0,256);
+  const razorpayNotes={
+    maison_order_reference:internalOrderId,
+    customer_name:customer.name.slice(0,256),
+    customer_email:customer.email.slice(0,256),
+    customer_phone:customer.phone.slice(0,256),
+    delivery_address:deliveryAddress,
+    delivery_city:customer.city.slice(0,256),
+    delivery_region:customer.region.slice(0,256),
+    delivery_postal_code:customer.postal.slice(0,256),
+    delivery_country:customer.country,
+    items_summary:itemsSummary,
+    items_subtotal_minor:String(subtotal),
+    delivery_charge_minor:String(shipping),
+    total_minor:String(amount),
+  };
   try {
     const gatewayResponse=await fetch("https://api.razorpay.com/v1/orders",{
       method:"POST",
       headers:{"Authorization":"Basic "+btoa(env.RAZORPAY_KEY_ID+":"+env.RAZORPAY_KEY_SECRET),"Content-Type":"application/json"},
-      body:JSON.stringify({amount,currency:"USD",receipt,notes:{maison_order_id:internalOrderId,shipping_country:customer.country}}),
+      body:JSON.stringify({amount,currency:"USD",receipt,notes:razorpayNotes}),
       signal:AbortSignal.timeout(20000),
     });
     const gatewayOrder=await gatewayResponse.json().catch(()=>({}));
