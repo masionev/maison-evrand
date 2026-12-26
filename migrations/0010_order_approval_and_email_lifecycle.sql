@@ -9,3 +9,4 @@ ALTER TABLE orders ADD COLUMN order_confirmation_email_sent_at TEXT;
 ALTER TABLE orders ADD COLUMN admin_approved_at TEXT;
 ALTER TABLE orders ADD COLUMN admin_approved_by TEXT;
 ALTER TABLE orders ADD COLUMN carrier_name TEXT;
+ALTER TABLE orders ADD COLUMN confirmation_due_at TEXT;
