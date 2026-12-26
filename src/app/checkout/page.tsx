@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { CartLine, products } from "@/lib/store";
-import CurrencyPrice from "@/components/CurrencyPrice";
 import StoreHeader from "@/components/StoreHeader";
 
 const BAG_KEY = "maison-evrand-enquiry-bag";
@@ -16,6 +15,7 @@ const COUNTRIES = [
 ] as const;
 type Customer={name:string;email:string;phone:string;address1:string;address2:string;city:string;region:string;postal:string;country:string};
 const initialCustomer:Customer={name:"",email:"",phone:"",address1:"",address2:"",city:"",region:"",postal:"",country:"US"};
+const formatUSD=(amount:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(amount);
 type RazorpayOptions={
  key:string;amount:number;currency:string;name:string;description:string;order_id:string;
  prefill:{name:string;email:string;contact:string};
@@ -122,10 +122,10 @@ export default function CheckoutPage(){
     {paymentMessage&&<p role="status" className="border border-[#C4AD89] p-4 text-sm leading-6">{paymentMessage}{paidReference&&<span className="block mt-2 font-medium">Order reference: {paidReference}</span>}</p>}
     <button type="submit" disabled={submitting||!emailVerified||!shippingQuote?.available||quoteLoading||Boolean(paidReference)} className="w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F] disabled:cursor-not-allowed disabled:opacity-50">{submitting?"PREPARING SECURE PAYMENT…":paidReference?"PAYMENT CONFIRMED":"CONTINUE TO SECURE PAYMENT"}</button>
    </form>
-   <aside className="h-fit border border-[#C4AD89] p-6"><h2 className="font-serif text-2xl">Order summary</h2><div className="mt-6 space-y-5">{enriched.map((line,index)=><div key={`${line.productId}-${index}`} className="flex justify-between gap-4 border-b border-[#C4AD89]/60 pb-4 text-sm"><div className="flex min-w-0 items-start gap-3"><img src={line.product!.colourImages[line.colour as "Black"|"Midnight Navy"|"Charcoal"]||line.product!.image} alt={`${line.product!.name} in ${line.colour}`} className="h-16 w-12 shrink-0 bg-[#F3EFE7] object-cover"/><div className="min-w-0"><p>{line.product!.name}</p><p className="mt-1 text-xs text-[#22221F]/60">{line.size} · {line.colour} · Qty {line.quantity}</p></div></div><span className="whitespace-nowrap tabular-nums"><CurrencyPrice amount={line.product!.price*line.quantity}/></span></div>)}</div>
-    <div className="mt-6 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 font-serif text-xl"><span>Product subtotal</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums"><CurrencyPrice amount={subtotal}/></span></div>
-    <div className="mt-4 flex justify-between gap-3 text-sm"><span>Shipping</span><span className="text-right">{quoteLoading?"Checking…":shippingQuote?.available?<CurrencyPrice amount={(shippingQuote.shipping||0)/100}/>: "Not verified"}</span></div>
-    <div className="mt-3 flex justify-between gap-3 border-t border-[#C4AD89] pt-4 font-serif text-xl"><span>Total</span><span className="text-right font-sans text-sm font-semibold tabular-nums">{shippingQuote?.available?<CurrencyPrice amount={(shippingQuote.total||0)/100}/>:"Unavailable"}</span></div>
+   <aside className="h-fit border border-[#C4AD89] p-6"><h2 className="font-serif text-2xl">Order summary</h2><div className="mt-6 space-y-5">{enriched.map((line,index)=><div key={`${line.productId}-${index}`} className="flex justify-between gap-4 border-b border-[#C4AD89]/60 pb-4 text-sm"><div className="flex min-w-0 items-start gap-3"><img src={line.product!.colourImages[line.colour as "Black"|"Midnight Navy"|"Charcoal"]||line.product!.image} alt={`${line.product!.name} in ${line.colour}`} className="h-16 w-12 shrink-0 bg-[#F3EFE7] object-cover"/><div className="min-w-0"><p>{line.product!.name}</p><p className="mt-1 text-xs text-[#22221F]/60">{line.size} · {line.colour} · Qty {line.quantity}</p></div></div><span className="whitespace-nowrap tabular-nums">{formatUSD(line.product!.price*line.quantity)}</span></div>)}</div>
+    <div className="mt-6 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 font-serif text-xl"><span>Product subtotal</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{formatUSD(subtotal)}</span></div>
+    <div className="mt-4 flex justify-between gap-3 text-sm"><span>Shipping</span><span className="text-right">{quoteLoading?"Checking…":shippingQuote?.available?{formatUSD((shippingQuote.shipping||0)/100)}: "Not verified"}</span></div>
+    <div className="mt-3 flex justify-between gap-3 border-t border-[#C4AD89] pt-4 font-serif text-xl"><span>Total</span><span className="text-right font-sans text-sm font-semibold tabular-nums">{shippingQuote?.available?{formatUSD((shippingQuote.total||0)/100)}:"Unavailable"}</span></div>
     {shippingQuote?.error&&<p role="status" className="mt-3 text-xs leading-5 text-[#8B3A2B]">{shippingQuote.error}</p>}
     <div className="mt-3 flex justify-between gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded if applicable</span></div>
     <p className="mt-4 text-xs leading-6 text-[#22221F]/60">The final USD total includes the product subtotal and verified shipping. If a shipping rate has not been confirmed for your selected items and destination, checkout will remain unavailable. Additional import duties or local taxes may apply.</p><Link href="/bag" className="mt-6 inline-block text-[9px] tracking-[0.15em] underline underline-offset-4">EDIT SHOPPING BAG</Link>
