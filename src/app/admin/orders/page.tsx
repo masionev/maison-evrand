@@ -10,7 +10,7 @@ type Order = {
   postal_code: string; country_code: string; amount_minor: number; currency: string;
   items_json: string; payment_status: string; fulfilment_status: string;
   payment_receipt_email_status: string; order_confirmation_email_status: string;
-  admin_approved_at: string | null; admin_approved_by: string | null;
+  admin_approved_at: string | null; admin_approved_by: string | null; confirmation_due_at: string | null;
   carrier_name: string | null; tracking_number: string | null; tracking_url: string | null;
   shipping_email_status: string; created_at: string;
 };
@@ -135,6 +135,7 @@ export default function AdminOrdersPage() {
               <p>Razorpay Order ID: {order.razorpay_order_id}</p>
               <p>Razorpay Payment ID: {order.razorpay_payment_id || "Not recorded"}</p>
               <p>Payment receipt email: {order.payment_receipt_email_status || "pending"} · Order confirmation email: {order.order_confirmation_email_status || "pending"}</p>
+              <p>Confirmation target (within 48 hours): {order.confirmation_due_at || "Review required"}</p>
               <p>Admin approval: {order.admin_approved_at ? "Approved " + order.admin_approved_at : "Awaiting your approval"}</p>
               <p>Shipping email: {order.shipping_email_status || "pending"}</p>
             </div>
