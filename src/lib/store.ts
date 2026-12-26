@@ -35,7 +35,7 @@ export const products: Product[] = [
     name: "Signature Tailored Suit", category: "FORMAL TAILORING",
     image: "/images/suit-black.webp", colourImages: { "Black": "/images/suit-black.webp", "Midnight Navy": "/images/Navy%20Suit%20in%20the%20Stone%20Courtyard.png", "Charcoal": "/images/suit-charcoal.webp" }, price: 149.99, currency: "USD",
     description: "A considered silhouette for formal occasions. Request verified fabric details, measurements and current availability.",
-    sizes: ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"]
+    sizes: ["S", "M", "L", "XL", "2XL", "3XL", "4XL"]
   }
 ];
 
@@ -43,5 +43,5 @@ export type CartLine = { productId: string; size: string; colour: string; quanti
 
 export const money = (price: number) =>
   price > 0
-    ? `${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price)} USD`
+    ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(price)
     : "Price on enquiry";
