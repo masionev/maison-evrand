@@ -1,4 +1,4 @@
-import { sendOrderConfirmationOnce } from "../_shared/order-email.js";
+import { sendPaymentReceiptOnce } from "../_shared/order-email.js";
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 }
@@ -55,7 +55,7 @@ export async function onRequestPost({ request, env }) {
             razorpay_payment_id = ?, paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP), updated_at = CURRENT_TIMESTAMP
             WHERE id = ? AND razorpay_payment_link_id = ? AND payment_status IN ('link_created', 'paid')`)
             .bind(payment.id, enquiry.id, link.id).run();
-          await sendOrderConfirmationOnce(env, savedOrder.order_id);
+          await sendPaymentReceiptOnce(env, savedOrder.order_id);
         }
       }
     } else if (event.event === "payment.captured" || event.event === "payment.failed") {
@@ -68,7 +68,7 @@ export async function onRequestPost({ request, env }) {
         await env.DB.prepare("UPDATE orders SET razorpay_payment_id = ?, payment_status = 'paid', updated_at = CURRENT_TIMESTAMP WHERE order_id = ? AND payment_status IN ('created', 'failed') AND (razorpay_payment_id IS NULL OR razorpay_payment_id = ?)")
           .bind(payment.id, order.order_id, payment.id).run();
         const saved = await env.DB.prepare("SELECT payment_status, razorpay_payment_id FROM orders WHERE order_id = ?").bind(order.order_id).first();
-        if (saved?.payment_status === "paid" && saved.razorpay_payment_id === payment.id) await sendOrderConfirmationOnce(env, order.order_id);
+        if (saved?.payment_status === "paid" && saved.razorpay_payment_id === payment.id) await sendPaymentReceiptOnce(env, order.order_id);
       } else if (event.event === "payment.failed") {
         await env.DB.prepare("UPDATE orders SET payment_status = 'failed', updated_at = CURRENT_TIMESTAMP WHERE order_id = ? AND payment_status = 'created'")
           .bind(order.order_id).run();
