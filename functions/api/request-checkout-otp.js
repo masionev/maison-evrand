@@ -12,7 +12,7 @@ export async function onRequestPost({request,env}){
  const ipHash=await sha(ip);
  try{
   const prior=await env.DB.prepare("SELECT last_sent_at FROM checkout_email_otps WHERE email=?").bind(email).first();
-  if(prior&&Date.now()-Date.parse(prior.last_sent_at+"Z")<60000)return json({error:"Please wait 60 seconds before requesting another code."},429);
+  if(prior&&Date.now()-Date.parse(prior.last_sent_at.replace(" ","T")+"Z")<60000)return json({error:"Please wait 60 seconds before requesting another code."},429);
   const limits=await env.DB.prepare("SELECT COUNT(*) AS n FROM checkout_email_otp_limits WHERE email=? AND created_at>=datetime('now','-1 hour')").bind(email).first();
   const ipLimits=await env.DB.prepare("SELECT COUNT(*) AS n FROM checkout_email_otp_limits WHERE ip_hash=? AND created_at>=datetime('now','-1 hour')").bind(ipHash).first();
   if((limits?.n||0)>=3||(ipLimits?.n||0)>=10)return json({error:"Too many verification requests. Please try again later."},429);
