@@ -4,7 +4,15 @@ const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function sha(value){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return Array.from(new Uint8Array(d),b=>b.toString(16).padStart(2,"0")).join("");}
 export async function onRequestPost({request,env}){
  const origin=request.headers.get("Origin");if(!origin||origin!==new URL(request.url).origin)return json({error:"Request origin could not be verified."},403);
- if(!env.DB||!env.RESEND_API_KEY||!env.RESEND_FROM_EMAIL||!env.RAZORPAY_KEY_SECRET)return json({error:"Email verification is not configured yet. Please contact support."},503);
+ const missing=[];
+ if(!env.DB)missing.push("DB");
+ if(!env.RESEND_API_KEY)missing.push("RESEND_API_KEY");
+ if(!env.RESEND_FROM_EMAIL)missing.push("RESEND_FROM_EMAIL");
+ if(!env.RAZORPAY_KEY_SECRET)missing.push("RAZORPAY_KEY_SECRET");
+ if(missing.length){
+  const preview=env.CF_PAGES_BRANCH==="cloudflare-development";
+  return json({error:preview?"Preview configuration is missing required settings: "+missing.join(", ")+".":"Email verification is not configured yet. Please contact support."},503);
+ }
  if(!request.headers.get("content-type")?.includes("application/json"))return json({error:"Send the email as JSON."},415);
  let body;try{body=await request.json()}catch{return json({error:"Enter a valid email address."},400)}
  const email=clean(body.email,254).toLowerCase();if(!emailPattern.test(email))return json({error:"Enter a valid email address."},400);
