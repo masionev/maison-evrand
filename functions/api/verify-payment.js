@@ -1,4 +1,4 @@
-import { sendOrderConfirmationOnce } from "../_shared/order-email.js";
+import { sendPaymentReceiptOnce } from "../_shared/order-email.js";
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 }
@@ -33,7 +33,7 @@ export async function onRequestPost({ request, env }) {
     if (!order) return json({ error: "We could not match this payment to an order." }, 404);
     if (order.payment_status === "paid") {
       if (order.razorpay_payment_id !== paymentId) return json({ error: "This order has already been paid using a different payment." }, 409);
-      await sendOrderConfirmationOnce(env, order.order_id);
+      await sendPaymentReceiptOnce(env, order.order_id);
       return json({ ok: true, order_reference: order.order_id });
     }
     const expected = await hmacHex(env.RAZORPAY_KEY_SECRET, orderId + "|" + paymentId);
@@ -66,7 +66,7 @@ export async function onRequestPost({ request, env }) {
         return json({ error: "Payment was captured but the order record needs assistance. Contact customer support and quote your Razorpay payment ID." }, 503);
       }
     }
-    await sendOrderConfirmationOnce(env, order.order_id);
+    await sendPaymentReceiptOnce(env, order.order_id);
     return json({ ok: true, order_reference: order.order_id });
   } catch {
     return json({ error: "We could not complete payment verification. If your bank shows a debit, do not pay again; contact customer support." }, 503);
