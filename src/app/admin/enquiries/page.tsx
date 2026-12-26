@@ -23,6 +23,7 @@ export default function AdminEnquiriesPage() {
   const [paymentBusy, setPaymentBusy] = useState("");
   const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({});
   const [manualLinkById, setManualLinkById] = useState<Record<string, string>>({});
+  const [razorpayIdById, setRazorpayIdById] = useState<Record<string, string>>({});
   const load = useCallback(async (nextStatus = status) => {
     if (!token.trim()) { setError("Enter the private admin token."); return; }
     setLoading(true); setError("");
@@ -72,6 +73,7 @@ export default function AdminEnquiriesPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not remove payment link.");
       setManualLinkById(current => ({ ...current, [enquiry.id]: "" }));
+      setRazorpayIdById(current => ({ ...current, [enquiry.id]: "" }));
       setShippingById(current => ({ ...current, [enquiry.id]: "" }));
       await load(status);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not remove payment link."); }
@@ -80,16 +82,19 @@ export default function AdminEnquiriesPage() {
   const saveManualPaymentLink = async (enquiry: Enquiry) => {
     const raw = shippingById[enquiry.id] ?? "";
     const link = manualLinkById[enquiry.id] ?? "";
+    const razorpayId = razorpayIdById[enquiry.id] ?? "";
     if (!/^\d+(\.\d{1,2})?$/.test(raw)) { setError("Enter verified shipping in USD, for example 18.50."); return; }
-    if (!link.trim()) { setError("Paste the payment link you created in Razorpay."); return; }
+    if (!link.trim()) { setError("Paste the payment link URL created in Razorpay."); return; }
+    if (!/^plink_[A-Za-z0-9]+$/.test(razorpayId.trim())) { setError("Enter the Razorpay payment link ID (starts with plink_)."); return; }
     setPaymentBusy(enquiry.id); setError("");
     try {
       const response = await fetch("/api/admin/enquiries", { method: "POST", headers: {
         "Content-Type": "application/json", "x-admin-review-token": token,
-      }, body: JSON.stringify({ id: enquiry.id, shipping_minor: Math.round(Number(raw) * 100), payment_link_url: link }) });
+      }, body: JSON.stringify({ id: enquiry.id, shipping_minor: Math.round(Number(raw) * 100), payment_link_url: link, razorpay_payment_link_id: razorpayId.trim() }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not save payment link.");
       setPaymentLinks(current => ({ ...current, [enquiry.id]: data.payment_url }));
+      setRazorpayIdById(current => ({ ...current, [enquiry.id]: "" }));
       await load(status);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save payment link."); }
     finally { setPaymentBusy(""); }
@@ -143,19 +148,7 @@ export default function AdminEnquiriesPage() {
       "&body=" + encodeURIComponent(body);
     window.open(gmailUrl, "_blank", "noopener,noreferrer");
   };
-  const markPaymentReceived = async (enquiry: Enquiry) => {
-    if (!window.confirm("Have you verified this payment as successful in Razorpay?")) return;
-    setPaymentBusy(enquiry.id); setError("");
-    try {
-      const response = await fetch("/api/admin/enquiries", { method: "PATCH", headers: {
-        "Content-Type": "application/json", "x-admin-review-token": token,
-      }, body: JSON.stringify({ id: enquiry.id, action: "mark_paid" }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not record payment.");
-      await load(status);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not record payment."); }
-    finally { setPaymentBusy(""); }
-  };
+
   return <main className="min-h-screen bg-[#F3EFE7] text-[#22221F]">
     <StoreHeader />
     <section className="mx-auto max-w-5xl px-6 py-14">
@@ -207,7 +200,7 @@ export default function AdminEnquiriesPage() {
                   <input inputMode="decimal" placeholder="e.g. 18.50" value={shippingById[enquiry.id] ?? ""} onChange={e => setShippingById(current => ({ ...current, [enquiry.id]: e.target.value }))}
                     className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
                 </label>
-                <label className="text-xs tracking-wider sm:col-span-2">RAZORPAY PAYMENT LINK (CREATE IT IN RAZORPAY FIRST)
+                <label className="text-xs tracking-wider sm:col-span-2">RAZORPAY PAYMENT LINK ID (plink_...)\n                  <input type="text" placeholder="plink_..." value={razorpayIdById[enquiry.id] ?? ""} onChange={e => setRazorpayIdById(current => ({ ...current, [enquiry.id]: e.target.value }))}\n                    className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />\n                </label>\n                <label className="text-xs tracking-wider sm:col-span-2">RAZORPAY PAYMENT LINK URL (CREATE IT IN RAZORPAY FIRST)
                   <input type="url" placeholder="https://rzp.io/i/..." value={manualLinkById[enquiry.id] ?? ""} onChange={e => setManualLinkById(current => ({ ...current, [enquiry.id]: e.target.value }))}
                     className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
                 </label>
@@ -217,8 +210,7 @@ export default function AdminEnquiriesPage() {
               {enquiry.payment_status === "link_created" && <div className="mt-4 flex flex-wrap gap-2">
                 <button type="button" onClick={() => sendPaymentLinkByEmail(enquiry)}
                   className="border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7]">OPEN PAYMENT EMAIL IN GMAIL</button>
-                <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => markPaymentReceived(enquiry)}
-                  className="border border-[#22221F] px-4 py-3 text-xs disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "MARK PAYMENT RECEIVED (VERIFY IN RAZORPAY)"}</button>
+                <p className="self-center text-xs text-[#716b61]">Payment status must be confirmed by Razorpay’s verified webhook. It cannot be marked manually.</p>
                 <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => removePaymentLink(enquiry)}
                   className="border border-red-800/50 px-4 py-3 text-xs text-red-900 disabled:opacity-50">REMOVE SAVED PAYMENT LINK</button>
               </div>}
