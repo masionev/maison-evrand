@@ -4,7 +4,7 @@ const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function sha(value){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return Array.from(new Uint8Array(d),b=>b.toString(16).padStart(2,"0")).join("");}
 export async function onRequestPost({request,env}){
  const origin=request.headers.get("Origin");if(!origin||origin!==new URL(request.url).origin)return json({error:"Request origin could not be verified."},403);
- if(!env.DB||!env.RESEND_API_KEY||!env.RESEND_FROM_EMAIL||!env.OTP_HASH_SECRET)return json({error:"Email verification is not configured yet. Please contact support."},503);
+ if(!env.DB||!env.RESEND_API_KEY||!env.RESEND_FROM_EMAIL||!env.RAZORPAY_KEY_SECRET)return json({error:"Email verification is not configured yet. Please contact support."},503);
  if(!request.headers.get("content-type")?.includes("application/json"))return json({error:"Send the email as JSON."},415);
  let body;try{body=await request.json()}catch{return json({error:"Enter a valid email address."},400)}
  const email=clean(body.email,254).toLowerCase();if(!emailPattern.test(email))return json({error:"Enter a valid email address."},400);
@@ -18,7 +18,7 @@ export async function onRequestPost({request,env}){
   if((limits?.n||0)>=3||(ipLimits?.n||0)>=10)return json({error:"Too many verification requests. Please try again later."},429);
   await env.DB.prepare("INSERT INTO checkout_email_otp_limits(email,ip_hash) VALUES(?,?)").bind(email,ipHash).run();
   const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
-  const codeHash=await sha(env.OTP_HASH_SECRET+"|"+email+"|"+code);
+  const codeHash=await sha(env.RAZORPAY_KEY_SECRET+"|"+email+"|"+code);
   const expires=new Date(Date.now()+10*60*1000).toISOString().replace("T"," ").slice(0,19);
   await env.DB.prepare("INSERT INTO checkout_email_otps(email,code_hash,expires_at,attempts,verified_at,used_at,last_sent_at,updated_at) VALUES(?,?,?,0,NULL,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,verified_at=NULL,used_at=NULL,last_sent_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP").bind(email,codeHash,expires).run();
   const html='<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#222;line-height:1.6"><h1 style="font-family:Georgia,serif">Maison Évrand</h1><p>Use this code to verify your email address for checkout:</p><p style="font-size:32px;letter-spacing:8px;font-weight:bold">'+code+'</p><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p></div>';
