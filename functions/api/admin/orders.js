@@ -20,7 +20,10 @@ export async function onRequestGet({ request, env }) {
     const result = await env.DB.prepare(`SELECT order_id, razorpay_order_id, razorpay_payment_id, customer_name,
       customer_email, customer_phone, address_line1, address_line2, city, state_region, postal_code,
       country_code, amount_minor, currency, items_json, payment_status, fulfilment_status,
-      refund_status, confirmation_email_status, confirmation_email_sent_at, tracking_number, tracking_url, shipping_email_status, shipping_email_sent_at, created_at, updated_at
+      refund_status, confirmation_email_status, confirmation_email_sent_at,
+      payment_receipt_email_status, payment_receipt_email_sent_at, order_confirmation_email_status,
+      order_confirmation_email_sent_at, admin_approved_at, admin_approved_by,
+      carrier_name, tracking_number, tracking_url, shipping_email_status, shipping_email_sent_at, created_at, updated_at
       FROM orders ORDER BY created_at DESC LIMIT ?`).bind(limit).all();
     return json({ orders: result.results || [] });
   } catch { return json({ error: "Order records are unavailable. Confirm the latest D1 migration has been applied." }, 503); }
@@ -32,17 +35,26 @@ export async function onRequestPatch({ request, env }) {
   if (typeof body?.order_id !== "string") return json({ error: "Invalid order reference." }, 400);
   try {
     if (body.action === "set_tracking") {
+      const carrierName = typeof body.carrier_name === "string" ? body.carrier_name.trim().slice(0, 60) : "";
       const trackingNumber = typeof body.tracking_number === "string" ? body.tracking_number.trim().slice(0, 100) : "";
       let trackingUrl;
       try { trackingUrl = new URL(body.tracking_url); } catch { return json({ error: "Enter a valid carrier tracking URL." }, 400); }
-      if (!trackingNumber || trackingUrl.protocol !== "https:" || trackingUrl.username || trackingUrl.password) {
-        return json({ error: "Enter a tracking number and secure HTTPS tracking URL." }, 400);
+      if (carrierName.length < 2 || !trackingNumber || trackingUrl.protocol !== "https:" || trackingUrl.username || trackingUrl.password) {
+        return json({ error: "Enter the carrier name, tracking number and secure HTTPS tracking URL." }, 400);
       }
-      const result = await env.DB.prepare(`UPDATE orders SET tracking_number = ?, tracking_url = ?,
-        fulfilment_status = 'shipped', shipping_email_status = 'pending', updated_at = CURRENT_TIMESTAMP
-        WHERE order_id = ? AND payment_status IN ('paid', 'partially_refunded')`)
-        .bind(trackingNumber, trackingUrl.toString(), body.order_id).run();
-      if (result.meta?.changes !== 1) return json({ error: "Paid order not found or tracking was not saved." }, 404);
+      const existing = await env.DB.prepare("SELECT tracking_number, tracking_url, carrier_name, shipping_email_status, admin_approved_at FROM orders WHERE order_id = ? AND payment_status IN ('paid', 'partially_refunded')")
+        .bind(body.order_id).first();
+      if (!existing) return json({ error: "Paid order not found." }, 404);
+      if (!existing.admin_approved_at) return json({ error: "Approve and confirm this order before adding dispatch tracking." }, 409);
+      const changed = existing.tracking_number !== trackingNumber || existing.tracking_url !== trackingUrl.toString() || existing.carrier_name !== carrierName;
+      if (changed && existing.shipping_email_status === "sent") {
+        return json({ error: "A shipping email has already been sent for this order. Contact support before changing dispatched tracking details." }, 409);
+      }
+      const result = await env.DB.prepare(`UPDATE orders SET carrier_name = ?, tracking_number = ?, tracking_url = ?,
+        fulfilment_status = 'shipped', shipping_email_status = CASE WHEN ? = 1 THEN 'pending' ELSE shipping_email_status END,
+        updated_at = CURRENT_TIMESTAMP WHERE order_id = ? AND payment_status IN ('paid', 'partially_refunded') AND admin_approved_at IS NOT NULL`)
+        .bind(carrierName, trackingNumber, trackingUrl.toString(), changed ? 1 : 0, body.order_id).run();
+      if (result.meta?.changes !== 1) return json({ error: "Tracking was not saved." }, 409);
       const email = await sendShippingUpdateOnce(env, body.order_id);
       return json({ ok: true, email_sent: email.sent, email_status: email.reason || "sent" });
     }
@@ -58,13 +70,26 @@ export async function onRequestPost({ request, env }) {
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
   if (typeof body?.order_id !== "string" || typeof body?.action !== "string") return json({ error: "Order reference and action are required." }, 400);
-  if (body.action === "retry_confirmation_email") {
+  if (body.action === "approve_order") {
     try {
-      await env.DB.prepare("UPDATE orders SET confirmation_email_status = 'pending' WHERE order_id = ? AND confirmation_email_status = 'sending' AND updated_at < datetime('now', '-10 minutes')")
+      const updated = await env.DB.prepare(`UPDATE orders SET
+        admin_approved_at = COALESCE(admin_approved_at, CURRENT_TIMESTAMP),
+        admin_approved_by = COALESCE(admin_approved_by, 'HQ admin'),
+        fulfilment_status = CASE WHEN fulfilment_status = 'pending' THEN 'availability_check' ELSE fulfilment_status END,
+        updated_at = CURRENT_TIMESTAMP
+        WHERE order_id = ? AND payment_status = 'paid'`).bind(body.order_id).run();
+      if (updated.meta?.changes !== 1) return json({ error: "Only a successfully paid order can be approved." }, 409);
+      const email = await sendOrderConfirmationOnce(env, body.order_id);
+      return json({ ok: true, approved: true, email_sent: email.sent, email_status: email.reason || "sent" });
+    } catch { return json({ error: "The order could not be approved or its confirmation email could not be processed." }, 503); }
+  }
+  if (body.action === "retry_order_confirmation_email") {
+    try {
+      await env.DB.prepare("UPDATE orders SET order_confirmation_email_status = 'pending' WHERE order_id = ? AND admin_approved_at IS NOT NULL AND order_confirmation_email_status = 'sending' AND updated_at < datetime('now', '-10 minutes')")
         .bind(body.order_id).run();
       const result = await sendOrderConfirmationOnce(env, body.order_id);
       return json({ ok: result.sent, result: result.reason || "sent" }, result.sent ? 200 : 409);
-    } catch { return json({ error: "Confirmation email could not be retried." }, 503); }
+    } catch { return json({ error: "Order confirmation email could not be retried." }, 503); }
   }
   if (body.action !== "refund") return json({ error: "Unsupported order action." }, 400);
   if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ error: "Payment provider is not configured." }, 503);
