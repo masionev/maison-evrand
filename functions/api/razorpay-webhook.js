@@ -1,4 +1,4 @@
-import { sendOrderConfirmationOnce } from "../_shared/order-email.js";
+import { sendOrderConfirmationOnce, sendEnquiryPaymentReceiptOnce } from "../_shared/order-email.js";
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 }
@@ -26,13 +26,20 @@ export async function onRequestPost({ request, env }) {
     if (event.event === "payment_link.paid") {
       const link = event.payload?.payment_link?.entity;
       const payment = event.payload?.payment?.entity;
-      if (link?.reference_id && link?.id && link.status === "paid" && payment?.id && payment.status === "captured") {
+      if (link?.reference_id && link?.id && link.status === "paid" && link.currency === "USD" &&
+          payment?.id && payment.status === "captured" && payment.payment_link_id === link.id) {
         const enquiry = await env.DB.prepare("SELECT id, final_total_minor, payment_status FROM customer_enquiries WHERE id = ? AND razorpay_payment_link_id = ?")
           .bind(link.reference_id, link.id).first();
-        if (enquiry && enquiry.payment_status !== "paid" && Number(link.amount_paid) >= enquiry.final_total_minor &&
+        if (enquiry && Number(link.amount) === enquiry.final_total_minor &&
+            Number(link.amount_paid) === enquiry.final_total_minor &&
             payment.amount === enquiry.final_total_minor && payment.currency === "USD") {
           await env.DB.prepare("UPDATE customer_enquiries SET payment_status = 'paid', razorpay_payment_id = ?, paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status = 'link_created'")
             .bind(payment.id, enquiry.id).run();
+          const saved = await env.DB.prepare("SELECT payment_status, razorpay_payment_id FROM customer_enquiries WHERE id = ?")
+            .bind(enquiry.id).first();
+          if (saved?.payment_status === "paid" && saved.razorpay_payment_id === payment.id) {
+            await sendEnquiryPaymentReceiptOnce(env, enquiry.id);
+          }
         }
       }
     } else if (event.event === "payment.captured" || event.event === "payment.failed") {
