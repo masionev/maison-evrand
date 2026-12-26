@@ -80,15 +80,22 @@ export async function onRequestPost({ request, env }) {
     if (!runId) throw new Error("Could not create the Preview sync history record.");
 
     const summaries = [];
+    const pendingWrites = [];
     let quoteRows = 0;
     let failedVariants = 0;
 
+    // Make the supplier requests sequentially, but defer D1 writes and batch them.
+    // This avoids one Worker subrequest per quote row, which can exceed the
+    // Cloudflare per-invocation subrequest limit for a full product snapshot.
     for (const variant of variants) {
       const skuCode = typeof variant.skuCode === "string" ? variant.skuCode : (typeof variant.sku_code === "string" ? variant.sku_code : "");
       const size = typeof variant.size === "string" ? variant.size : "";
       const title = typeof variant.title === "string" ? variant.title : [variant.color, size].filter(Boolean).join(" / ");
       if (!skuCode) {
         failedVariants++;
+        pendingWrites.push(env.DB.prepare(
+          "INSERT INTO yoycol_quote_sync_variants (run_id, sku_code, variant_size, variant_title, status, checked_at, raw_response_json) VALUES (?, NULL, ?, ?, 'MISSING_SKU_CODE', ?, NULL)"
+        ).bind(runId, size, title, checkedAt));
         summaries.push({ size, sku_code: null, status: "MISSING_SKU_CODE", saved_quote_rows: 0 });
         continue;
       }
@@ -96,9 +103,9 @@ export async function onRequestPost({ request, env }) {
       try {
         const quoteRaw = await getSkuQuotes(env, skuCode);
         const regions = Array.isArray(quoteRaw.data) ? quoteRaw.data : Array.isArray(quoteRaw.data?.quotes) ? quoteRaw.data.quotes : [];
-        await env.DB.prepare(
+        pendingWrites.push(env.DB.prepare(
           "INSERT INTO yoycol_quote_sync_variants (run_id, sku_code, variant_size, variant_title, status, checked_at, raw_response_json) VALUES (?, ?, ?, ?, ?, ?, ?)"
-        ).bind(runId, skuCode, size, title, regions.length ? "SUCCESS" : "EMPTY_QUOTES", checkedAt, JSON.stringify(quoteRaw)).run();
+        ).bind(runId, skuCode, size, title, regions.length ? "SUCCESS" : "EMPTY_QUOTES", checkedAt, JSON.stringify(quoteRaw)));
 
         let savedForVariant = 0;
         for (const region of regions) {
@@ -107,7 +114,7 @@ export async function onRequestPost({ request, env }) {
             const firstPrice = numberOrNull(level.firstPrice);
             const additionalPrice = numberOrNull(level.additionalPrice);
             const available = firstPrice !== null && additionalPrice !== null ? 1 : 0;
-            await env.DB.prepare(
+            pendingWrites.push(env.DB.prepare(
               "INSERT INTO yoycol_shipping_quotes (run_id, sku_code, variant_size, region_code, region_name, level_code, level_name, first_item_price, additional_item_price, currency_code, currency_status, quote_status, checked_at, raw_level_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'UNCONFIRMED', ?, ?, ?)"
             ).bind(
               runId, skuCode, size,
@@ -118,7 +125,7 @@ export async function onRequestPost({ request, env }) {
               firstPrice, additionalPrice,
               available ? "PRICE_RETURNED_CURRENCY_UNCONFIRMED" : "UNAVAILABLE_OR_INCOMPLETE",
               checkedAt, JSON.stringify(level)
-            ).run();
+            ));
             savedForVariant++;
             quoteRows++;
           }
@@ -127,13 +134,18 @@ export async function onRequestPost({ request, env }) {
       } catch (error) {
         failedVariants++;
         const message = error instanceof Error ? error.message : "Yoycol request failed.";
-        await env.DB.prepare(
+        pendingWrites.push(env.DB.prepare(
           "INSERT INTO yoycol_quote_sync_variants (run_id, sku_code, variant_size, variant_title, status, error_message, checked_at, raw_response_json) VALUES (?, ?, ?, ?, 'FAILED', ?, ?, NULL)"
-        ).bind(runId, skuCode, size, title, message.slice(0, 500), checkedAt).run();
+        ).bind(runId, skuCode, size, title, message.slice(0, 500), checkedAt));
         summaries.push({ size, sku_code: skuCode, status: "FAILED", error: message, saved_quote_rows: 0 });
       }
-      // Keep the supplier API calls sequential and gently paced.
       await new Promise(resolve => setTimeout(resolve, 150));
+    }
+
+    // D1 batch calls reduce Worker subrequests while keeping each batch modest.
+    const BATCH_SIZE = 50;
+    for (let index = 0; index < pendingWrites.length; index += BATCH_SIZE) {
+      await env.DB.batch(pendingWrites.slice(index, index + BATCH_SIZE));
     }
 
     const status = failedVariants === 0 ? "SUCCESS" : (failedVariants === variants.length ? "FAILED" : "PARTIAL");
