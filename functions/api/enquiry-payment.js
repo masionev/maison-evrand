@@ -11,7 +11,7 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); } catch { return json({ error: "Invalid payment lookup." }, 400); }
   const reference = typeof body?.reference === "string" ? body.reference.trim() : "";
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  if (!/^ME-[A-F0-9-]{36}$/i.test(reference) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^ME-[A-F0-9-]{36}$/i.test(reference) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ error: "Enter a valid enquiry reference and the email used for that enquiry." }, 400);
   }
   try {
