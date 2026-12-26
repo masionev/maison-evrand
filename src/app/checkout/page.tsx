@@ -182,7 +182,7 @@ export default function CheckoutPage() {
                 <h2 id="payment-details-heading" className="font-serif text-2xl">Payment Details</h2>
                 <div className="mt-5 border border-[#C4AD89] p-5">
                   <p className="text-sm font-medium">Secure payment with Razorpay</p>
-                  <p className="mt-2 text-xs leading-6 text-[#22221F]/65">Your payment is not requested until we confirm your selected items, supplier availability and delivery charges. Once verified, your secure Razorpay payment link will appear here.</p>
+                  <p className="mt-2 text-xs leading-6 text-[#22221F]/65">Secure payment is processed by Razorpay. Your confirmed product and shipping charges will be shown before you pay. Depending on your delivery country, additional import duties or local taxes may apply and may be collected by customs or local authorities. If we become aware of any applicable additional charges, we will notify you by email.</p>
                   {submittedReference ? <>
                     <button type="button" onClick={checkPayment} disabled={paymentStatus === "checking"} className="mt-5 bg-[#22221F] px-6 py-3 text-[9px] tracking-[0.18em] text-[#F3EFE7] disabled:opacity-50">{paymentStatus === "checking" ? "CHECKING…" : "CHECK PAYMENT STATUS"}</button>
                     {paymentError && <p role="status" className="mt-3 text-xs leading-6">{paymentError}</p>}
