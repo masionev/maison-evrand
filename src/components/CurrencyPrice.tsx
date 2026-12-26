@@ -11,6 +11,16 @@ const COUNTRY_CURRENCY: Record<string, string> = {
   NO: "NOK", SE: "SEK", DK: "DKK", PL: "PLN", CZ: "CZK", HU: "HUF",
   RO: "RON", BG: "BGN", TH: "THB", MY: "MYR", ID: "IDR", PH: "PHP",
   VN: "VND", IL: "ILS", QA: "QAR", KW: "KWD", BH: "BHD", OM: "OMR",
+  AR: "ARS", CL: "CLP", CO: "COP", PE: "PEN", UY: "UYU", PY: "PYG", BO: "BOB",
+  CR: "CRC", PA: "PAB", DO: "DOP", GT: "GTQ", HN: "HNL", SV: "USD", NI: "NIO",
+  PK: "PKR", BD: "BDT", LK: "LKR", NP: "NPR", MM: "MMK", KH: "KHR", LA: "LAK",
+  KZ: "KZT", UZ: "UZS", GE: "GEL", AM: "AMD", AZ: "AZN", UA: "UAH", RS: "RSD",
+  BA: "BAM", MK: "MKD", AL: "ALL", MD: "MDL",
+  EG: "EGP", MA: "MAD", TN: "TND", NG: "NGN", KE: "KES", GH: "GHS", UG: "UGX",
+  TZ: "TZS", RW: "RWF", ET: "ETB", MU: "MUR", SC: "SCR", ZM: "ZMW", BW: "BWP",
+  NA: "NAD", AO: "AOA", MZ: "MZN", SN: "XOF", CI: "XOF", CM: "XAF",
+  JM: "JMD", TT: "TTD", BB: "BBD", BS: "BSD", BZ: "BZD", FJ: "FJD", PG: "PGK",
+  WS: "WST", TO: "TOP", VU: "VUV", MN: "MNT",
   EU: "EUR", FR: "EUR", DE: "EUR", IT: "EUR", ES: "EUR", NL: "EUR",
   BE: "EUR", IE: "EUR", PT: "EUR", AT: "EUR", FI: "EUR", GR: "EUR",
   LU: "EUR", LT: "EUR", LV: "EUR", EE: "EUR", SK: "EUR", SI: "EUR",
@@ -26,10 +36,11 @@ async function detectCurrency(): Promise<CurrencyState> {
   currencyRequest = (async () => {
     let code = "USD";
     try {
-      const geoResponse = await fetch("https://ipapi.co/json/", { cache: "force-cache" });
+      const geoResponse = await fetch("/api/currency-country", { cache: "no-store" });
       if (geoResponse.ok) {
-        const geo = await geoResponse.json() as { currency?: string; country_code?: string };
-        const candidate = String(geo.currency || COUNTRY_CURRENCY[String(geo.country_code || "").toUpperCase()] || "").toUpperCase();
+        const geo = await geoResponse.json() as { country?: string };
+        const country = String(geo.country || "").toUpperCase();
+        const candidate = COUNTRY_CURRENCY[country] || "";
         if (/^[A-Z]{3}$/.test(candidate)) code = candidate;
       }
     } catch { /* Keep the reliable USD fallback when location lookup is unavailable. */ }
