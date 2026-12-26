@@ -1,7 +1,7 @@
 const CATALOG = {
-  "suit-001": { name: "The Signature Suit", price: 14999 },
-  "blazer-001": { name: "The Évrand Blazer", price: 9999 },
-  "trouser-001": { name: "The Straight Trouser", price: 6999 },
+  "suit-001": { name: "Signature Tailored Suit", price: 17999 },
+  "blazer-001": { name: "European Blazer", price: 11999 },
+  "trouser-001": { name: "Signature Tailored Trousers", price: 8499 },
 };
 const SIZES_BY_PRODUCT = {
   "blazer-001": new Set(["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"]),
