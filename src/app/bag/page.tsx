@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { products, money, CartLine } from "@/lib/store";
+import { products, CartLine } from "@/lib/store";
+import CurrencyPrice from "@/components/CurrencyPrice";
 import StoreHeader from "@/components/StoreHeader";
 
 const BAG_KEY = "maison-evrand-enquiry-bag";
@@ -94,13 +95,13 @@ export default function BagPage() {
                       <p className="text-[9px] tracking-[0.15em] text-[#C4AD89]">{line.product!.category}</p>
                       <h2 className="mt-2 font-serif text-2xl">{line.product!.name}</h2>
                       <p className="mt-2 text-xs text-[#22221F]/70">Size: {line.size} · Colour: {line.colour}</p>
-                      <p className="mt-1 text-sm tabular-nums">{money(line.product!.price)} each</p>
+                      <p className="mt-1 text-sm tabular-nums"><CurrencyPrice amount={line.product!.price} showNote={false} /> each</p>
                     </div>
                     <div className="mt-4 flex flex-wrap items-center gap-3 text-xs">
                       <button type="button" aria-label={`Decrease quantity of ${line.product!.name}`} disabled={line.quantity <= 1} onClick={() => changeQuantity(line, line.quantity - 1)} className="border border-[#C4AD89] px-3 py-2 disabled:opacity-40">−</button>
                       <span aria-live="polite" className="min-w-5 text-center tabular-nums">{line.quantity}</span>
                       <button type="button" aria-label={`Increase quantity of ${line.product!.name}`} disabled={line.quantity >= 10} onClick={() => changeQuantity(line, line.quantity + 1)} className="border border-[#C4AD89] px-3 py-2 disabled:opacity-40">+</button>
-                      <span className="ml-auto tabular-nums font-medium">{money(line.product!.price * line.quantity)}</span>
+                      <span className="ml-auto tabular-nums font-medium"><CurrencyPrice amount={line.product!.price * line.quantity} showNote={false} /></span>
                       <button type="button" onClick={() => removeLine(line)} className="w-full text-left underline underline-offset-4 sm:ml-3 sm:w-auto">REMOVE</button>
                     </div>
                   </div>
@@ -109,11 +110,11 @@ export default function BagPage() {
             </div>
             <aside className="h-fit border border-[#C4AD89] p-6">
               <h2 className="font-serif text-2xl">Order summary</h2>
-              <div className="mt-6 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Items ({enriched.reduce((sum, line) => sum + line.quantity, 0)})</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{money(subtotal)}</span></div>
+              <div className="mt-6 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Items ({enriched.reduce((sum, line) => sum + line.quantity, 0)})</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums"><CurrencyPrice amount={subtotal} showNote={false} /></span></div>
               <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 border-t border-[#C4AD89]/60 pt-4 font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{money(subtotal)}</span></div>
               <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Shipping</span><span className="text-right">To be confirmed</span></div>
               <div className="mt-2 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded; if applicable</span></div>
-              <p className="mt-4 text-xs leading-6 text-[#22221F]/65">Your current amount is the product subtotal only. We will confirm shipping and any applicable taxes or duties for your destination before requesting payment. No extra amount is added until verified.</p>
+              <p className="mt-4 text-xs leading-6 text-[#22221F]/65">All displayed local amounts are approximate conversions from our fixed USD prices. Your current amount is the product subtotal only. We will confirm shipping and any applicable taxes or duties for your destination before requesting payment. No extra amount is added until verified.</p>
               <Link href="/checkout" className="mt-7 block bg-[#22221F] px-5 py-4 text-center text-[9px] tracking-[0.18em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F]">CONTINUE TO ORDER ENQUIRY</Link>
               <button type="button" onClick={() => save([])} className="mt-4 w-full text-[9px] tracking-[0.15em] underline underline-offset-4">CLEAR BAG</button>
               <Link href="/#collection" className="mt-5 block text-center text-[9px] tracking-[0.15em] underline underline-offset-4">CONTINUE SHOPPING</Link>
