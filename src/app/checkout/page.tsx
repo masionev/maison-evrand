@@ -43,6 +43,10 @@ export default function CheckoutPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submittedReference, setSubmittedReference] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState<"idle" | "checking" | "available" | "paid">("idle");
+  const [paymentUrl, setPaymentUrl] = useState("");
+  const [paymentTotal, setPaymentTotal] = useState<number | null>(null);
+  const [paymentError, setPaymentError] = useState("");
 
   useEffect(() => {
     try {
@@ -60,6 +64,39 @@ export default function CheckoutPage() {
   );
   const total = enriched.reduce((sum, line) => sum + (line.product?.price || 0) * line.quantity, 0);
   const update = (field: keyof Customer, value: string) => setCustomer(current => ({ ...current, [field]: value }));
+
+  const checkPayment = async () => {
+    if (!submittedReference || !customer.email.trim()) {
+      setPaymentError("Enter the same email address used for your enquiry.");
+      return;
+    }
+    setPaymentStatus("checking");
+    setPaymentError("");
+    try {
+      const response = await fetch("/api/enquiry-payment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ reference: submittedReference, email: customer.email }),
+      });
+      const data = await response.json();
+      if (!response.ok || data.ok !== true) throw new Error(data.error || "Payment status could not be checked.");
+      if (data.payment_status === "paid") {
+        setPaymentStatus("paid");
+        setPaymentUrl("");
+      } else if (data.payment_status === "link_created" && typeof data.payment_url === "string") {
+        setPaymentStatus("available");
+        setPaymentUrl(data.payment_url);
+        setPaymentTotal(Number.isSafeInteger(data.final_total_minor) ? data.final_total_minor : null);
+      } else {
+        setPaymentStatus("idle");
+        setPaymentError("Your order is still being reviewed. Secure payment will appear here after product availability and delivery charges are confirmed.");
+      }
+    } catch (e) {
+      setPaymentStatus("idle");
+      setPaymentError(e instanceof Error ? e.message : "Payment status could not be checked. Please try again.");
+    }
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -121,7 +158,7 @@ export default function CheckoutPage() {
         ) : (
           <div className="mt-10 grid gap-12 lg:grid-cols-[1fr_360px]">
             <form onSubmit={submit} className="space-y-7">
-              {submittedReference && <div role="status" className="border border-[#C4AD89] bg-[#EAE3D8] p-5 text-sm leading-7"><p className="font-medium">Your enquiry has been saved.</p><p>Reference: <strong>{submittedReference}</strong></p><p>We’ll verify product availability and shipping charges. Within <strong>24–48 hours</strong>, you’ll receive a payment email with the product price and confirmed shipping charges. No payment has been taken yet.</p><p className="mt-3">When our team sends your payment email, please check your Inbox and also your <strong>Spam or Junk</strong> folder. You can add our email address to your contacts to help receive future order updates.</p></div>}
+              {submittedReference && <div role="status" className="border border-[#C4AD89] bg-[#EAE3D8] p-5 text-sm leading-7"><p className="font-medium">Your enquiry has been saved.</p><p>Reference: <strong>{submittedReference}</strong></p><p>We’ll verify product availability and shipping charges. No payment has been taken yet. Use the Payment Details section below to check when your secure payment is ready.</p></div>}
               <section>
                 <h2 className="font-serif text-2xl">Contact details</h2>
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -139,6 +176,19 @@ export default function CheckoutPage() {
                   <label className="text-[10px] tracking-[0.12em]">CITY<input required autoComplete="address-level2" maxLength={100} value={customer.city} onChange={e => update("city", e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none" /></label>
                   <label className="text-[10px] tracking-[0.12em]">STATE / REGION<input autoComplete="address-level1" maxLength={100} value={customer.region} onChange={e => update("region", e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none" /></label>
                   <label className="text-[10px] tracking-[0.12em] sm:col-span-2">POSTAL / ZIP CODE<input required autoComplete="postal-code" maxLength={30} value={customer.postal} onChange={e => update("postal", e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none" /></label>
+                </div>
+              </section>
+              <section className="border-t border-[#C4AD89] pt-7" aria-labelledby="payment-details-heading">
+                <h2 id="payment-details-heading" className="font-serif text-2xl">Payment Details</h2>
+                <div className="mt-5 border border-[#C4AD89] p-5">
+                  <p className="text-sm font-medium">Secure payment with Razorpay</p>
+                  <p className="mt-2 text-xs leading-6 text-[#22221F]/65">Your payment is not requested until we confirm your selected items, supplier availability and delivery charges. Once verified, your secure Razorpay payment link will appear here.</p>
+                  {submittedReference ? <>
+                    <button type="button" onClick={checkPayment} disabled={paymentStatus === "checking"} className="mt-5 bg-[#22221F] px-6 py-3 text-[9px] tracking-[0.18em] text-[#F3EFE7] disabled:opacity-50">{paymentStatus === "checking" ? "CHECKING…" : "CHECK PAYMENT STATUS"}</button>
+                    {paymentError && <p role="status" className="mt-3 text-xs leading-6">{paymentError}</p>}
+                    {paymentStatus === "available" && paymentUrl && <div className="mt-4 border-t border-[#C4AD89] pt-4"><p className="text-sm">Your verified total: <strong>{paymentTotal !== null ? (paymentTotal / 100).toLocaleString("en-US", { style: "currency", currency: "USD" }) : "See secure Razorpay checkout"}</strong></p><a href={paymentUrl} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block bg-[#22221F] px-6 py-4 text-[9px] tracking-[0.18em] text-[#F3EFE7]">PAY SECURELY WITH RAZORPAY</a></div>}
+                    {paymentStatus === "paid" && <p className="mt-4 text-sm font-medium">Payment is recorded for this enquiry. Thank you.</p>}
+                  </> : <p className="mt-4 text-xs text-[#22221F]/55">Submit your order enquiry first. No payment will be taken when you submit it.</p>}
                 </div>
               </section>
               <div className="border-t border-[#C4AD89] pt-6">
