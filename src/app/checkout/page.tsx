@@ -53,9 +53,21 @@ export default function CheckoutPage(){
  const [emailCode,setEmailCode]=useState(""),[otpSent,setOtpSent]=useState(false),[emailVerified,setEmailVerified]=useState(false),[otpBusy,setOtpBusy]=useState(false);
  const [error,setError]=useState(""),[submitting,setSubmitting]=useState(false),[paymentMessage,setPaymentMessage]=useState(""),[paidReference,setPaidReference]=useState("");
  const [requestKey,setRequestKey]=useState("");
+ const [shippingQuote,setShippingQuote]=useState<{available:boolean;product_subtotal?:number;shipping?:number;total?:number;error?:string}|null>(null);
+ const [quoteLoading,setQuoteLoading]=useState(false);
  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(BAG_KEY)||"[]"),clean=normaliseBag(saved);setLines(clean);if(JSON.stringify(saved)!==JSON.stringify(clean))localStorage.setItem(BAG_KEY,JSON.stringify(clean));}catch{setLines([])}setReady(true)},[]);
  const enriched=useMemo(()=>lines.map(line=>({...line,product:products.find(p=>p.id===line.productId)})).filter(line=>line.product),[lines]);
  const subtotal=enriched.reduce((sum,line)=>sum+(line.product?.price||0)*line.quantity,0);
+ useEffect(()=>{
+  if(!ready||!enriched.length){setShippingQuote(null);return;}
+  let active=true;setQuoteLoading(true);setShippingQuote(null);
+  fetch("/api/quote-checkout",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},cache:"no-store",body:JSON.stringify({country:customer.country,items:enriched.map(line=>({productId:line.productId,size:line.size,colour:line.colour,quantity:line.quantity}))})})
+   .then(async response=>{const data=await response.json();if(!response.ok||!data.available)throw new Error(data.error||"Shipping is not verified for this selection.");return data;})
+   .then(data=>{if(active)setShippingQuote(data);})
+   .catch(error=>{if(active)setShippingQuote({available:false,error:error instanceof Error?error.message:"Shipping could not be verified."});})
+   .finally(()=>{if(active)setQuoteLoading(false);});
+  return()=>{active=false;};
+ },[ready,customer.country,lines]);
  const update=(field:keyof Customer,value:string)=>{setCustomer(current=>({...current,[field]:value}));if(field==="email") {setEmailVerified(false);setOtpSent(false);setEmailCode("");}setRequestKey("");setError("");};
  const sendCode=async()=>{
   setError("");const email=customer.email.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setError("Enter a valid email address first.");return;}
@@ -66,7 +78,7 @@ export default function CheckoutPage(){
  };
  const submit=async(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault();if(submitting||paidReference)return;setError("");setPaymentMessage("");
-  if(!enriched.length){setError("Your shopping bag is empty.");return;}if(!emailVerified){setError("Verify your email address before continuing.");return;}
+  if(!enriched.length){setError("Your shopping bag is empty.");return;}if(!emailVerified){setError("Verify your email address before continuing.");return;}if(!shippingQuote?.available){setError("Wait until verified shipping and the final total are displayed before continuing.");return;}
   setSubmitting(true);let key=requestKey;if(!key){key=crypto.randomUUID().replace(/-/g,"");setRequestKey(key);}
   try{
    const response=await fetch("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Idempotency-Key":key},cache:"no-store",body:JSON.stringify({customer,items:enriched.map(line=>({productId:line.productId,size:line.size,colour:line.colour,quantity:line.quantity}))})});
@@ -103,16 +115,19 @@ export default function CheckoutPage(){
      <label className="text-[10px] tracking-[0.12em] sm:col-span-2">POSTAL / ZIP CODE<input required autoComplete="postal-code" maxLength={30} value={customer.postal} onChange={e=>update("postal",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
     </div></section>
     <section className="border-t border-[#C4AD89] pt-7"><h2 className="font-serif text-2xl">Secure payment</h2><div className="mt-5 border border-[#C4AD89] p-5">
-     <p className="text-sm font-medium">Secure payment with Razorpay</p><p className="mt-2 text-xs leading-6 text-[#22221F]/65">Secure payment is processed by Razorpay. Your confirmed product and shipping charges will be shown before you pay. Depending on your delivery country, additional import duties or local taxes may apply and may be collected by customs or local authorities. If we become aware of any applicable additional charges, we will notify you by email.</p>
+     <p className="text-sm font-medium">Secure payment with Razorpay</p><p className="mt-2 text-xs leading-6 text-[#22221F]/65">Secure payment is processed by Razorpay. Review the exact product subtotal, verified shipping and final USD total in the order summary before continuing. Depending on your delivery country, additional import duties or local taxes may apply and may be collected by customs or local authorities. If we become aware of any applicable additional charges, we will notify you by email.</p>
      <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Your payment button becomes available only after email verification and confirmation of a verified shipping rate for every item in your delivery destination.</p>
     </div></section>
     {error&&<p role="alert" className="border border-red-800/30 bg-red-50/60 p-4 text-sm text-red-900">{error}</p>}
     {paymentMessage&&<p role="status" className="border border-[#C4AD89] p-4 text-sm leading-6">{paymentMessage}{paidReference&&<span className="block mt-2 font-medium">Order reference: {paidReference}</span>}</p>}
-    <button type="submit" disabled={submitting||!emailVerified||Boolean(paidReference)} className="w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F] disabled:cursor-not-allowed disabled:opacity-50">{submitting?"PREPARING SECURE PAYMENT…":paidReference?"PAYMENT CONFIRMED":"CONTINUE TO SECURE PAYMENT"}</button>
+    <button type="submit" disabled={submitting||!emailVerified||!shippingQuote?.available||quoteLoading||Boolean(paidReference)} className="w-full bg-[#22221F] px-7 py-5 text-center text-[9px] tracking-[0.2em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F] disabled:cursor-not-allowed disabled:opacity-50">{submitting?"PREPARING SECURE PAYMENT…":paidReference?"PAYMENT CONFIRMED":"CONTINUE TO SECURE PAYMENT"}</button>
    </form>
    <aside className="h-fit border border-[#C4AD89] p-6"><h2 className="font-serif text-2xl">Order summary</h2><div className="mt-6 space-y-5">{enriched.map((line,index)=><div key={`${line.productId}-${index}`} className="flex justify-between gap-4 border-b border-[#C4AD89]/60 pb-4 text-sm"><div className="flex min-w-0 items-start gap-3"><img src={line.product!.colourImages[line.colour as "Black"|"Midnight Navy"|"Charcoal"]||line.product!.image} alt={`${line.product!.name} in ${line.colour}`} className="h-16 w-12 shrink-0 bg-[#F3EFE7] object-cover"/><div className="min-w-0"><p>{line.product!.name}</p><p className="mt-1 text-xs text-[#22221F]/60">{line.size} · {line.colour} · Qty {line.quantity}</p></div></div><span className="whitespace-nowrap tabular-nums"><CurrencyPrice amount={line.product!.price*line.quantity}/></span></div>)}</div>
     <div className="mt-6 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 font-serif text-xl"><span>Product subtotal</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums"><CurrencyPrice amount={subtotal}/></span></div>
-    <div className="mt-4 flex justify-between gap-3 text-sm"><span>Shipping</span><span className="text-right">Verified before payment</span></div><div className="mt-2 flex justify-between gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded if applicable</span></div>
+    <div className="mt-4 flex justify-between gap-3 text-sm"><span>Shipping</span><span className="text-right">{quoteLoading?"Checking…":shippingQuote?.available?<CurrencyPrice amount={(shippingQuote.shipping||0)/100}/>: "Not verified"}</span></div>
+    <div className="mt-3 flex justify-between gap-3 border-t border-[#C4AD89] pt-4 font-serif text-xl"><span>Total</span><span className="text-right font-sans text-sm font-semibold tabular-nums">{shippingQuote?.available?<CurrencyPrice amount={(shippingQuote.total||0)/100}/>:"Unavailable"}</span></div>
+    {shippingQuote?.error&&<p role="status" className="mt-3 text-xs leading-5 text-[#8B3A2B]">{shippingQuote.error}</p>}
+    <div className="mt-3 flex justify-between gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded if applicable</span></div>
     <p className="mt-4 text-xs leading-6 text-[#22221F]/60">The final USD total includes the product subtotal and verified shipping. If a shipping rate has not been confirmed for your selected items and destination, checkout will remain unavailable. Additional import duties or local taxes may apply.</p><Link href="/bag" className="mt-6 inline-block text-[9px] tracking-[0.15em] underline underline-offset-4">EDIT SHOPPING BAG</Link>
    </aside>
   </div>}
