@@ -200,7 +200,11 @@ export default function AdminEnquiriesPage() {
                   <input inputMode="decimal" placeholder="e.g. 18.50" value={shippingById[enquiry.id] ?? ""} onChange={e => setShippingById(current => ({ ...current, [enquiry.id]: e.target.value }))}
                     className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
                 </label>
-                <label className="text-xs tracking-wider sm:col-span-2">RAZORPAY PAYMENT LINK ID (plink_...)\n                  <input type="text" placeholder="plink_..." value={razorpayIdById[enquiry.id] ?? ""} onChange={e => setRazorpayIdById(current => ({ ...current, [enquiry.id]: e.target.value }))}\n                    className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />\n                </label>\n                <label className="text-xs tracking-wider sm:col-span-2">RAZORPAY PAYMENT LINK URL (CREATE IT IN RAZORPAY FIRST)
+                <label className="text-xs tracking-wider sm:col-span-2">RAZORPAY PAYMENT LINK ID (plink_...)
+                  <input type="text" placeholder="plink_..." value={razorpayIdById[enquiry.id] ?? ""} onChange={e => setRazorpayIdById(current => ({ ...current, [enquiry.id]: e.target.value }))}
+                    className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
+                </label>
+                <label className="text-xs tracking-wider sm:col-span-2">RAZORPAY PAYMENT LINK URL (CREATE IT IN RAZORPAY FIRST)
                   <input type="url" placeholder="https://rzp.io/i/..." value={manualLinkById[enquiry.id] ?? ""} onChange={e => setManualLinkById(current => ({ ...current, [enquiry.id]: e.target.value }))}
                     className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
                 </label>
