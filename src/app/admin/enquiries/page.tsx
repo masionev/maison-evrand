@@ -79,26 +79,22 @@ export default function AdminEnquiriesPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not remove payment link."); }
     finally { setPaymentBusy(""); }
   };
-  const saveManualPaymentLink = async (enquiry: Enquiry) => {
+  const createPaymentLink = async (enquiry: Enquiry) => {
     const raw = shippingById[enquiry.id] ?? "";
-    const link = manualLinkById[enquiry.id] ?? "";
-    const razorpayId = razorpayIdById[enquiry.id] ?? "";
-    if (!/^\d+(\.\d{1,2})?$/.test(raw)) { setError("Enter verified shipping in USD, for example 18.50."); return; }
-    if (!link.trim()) { setError("Paste the payment link URL created in Razorpay."); return; }
-    if (!/^plink_[A-Za-z0-9]+$/.test(razorpayId.trim())) { setError("Enter the Razorpay payment link ID (starts with plink_)."); return; }
+    if (!/^\\d+(\\.\\d{1,2})?$/.test(raw)) { setError("Enter verified shipping in USD, for example 18.50."); return; }
     setPaymentBusy(enquiry.id); setError("");
     try {
       const response = await fetch("/api/admin/enquiries", { method: "POST", headers: {
         "Content-Type": "application/json", "x-admin-review-token": token,
-      }, body: JSON.stringify({ id: enquiry.id, shipping_minor: Math.round(Number(raw) * 100), payment_link_url: link, razorpay_payment_link_id: razorpayId.trim() }) });
+      }, body: JSON.stringify({ action: "create_payment_link", id: enquiry.id, shipping_minor: Math.round(Number(raw) * 100) }) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not save payment link.");
+      if (!response.ok) throw new Error(data.error || "Could not create the Razorpay payment link.");
       setPaymentLinks(current => ({ ...current, [enquiry.id]: data.payment_url }));
-      setRazorpayIdById(current => ({ ...current, [enquiry.id]: "" }));
       await load(status);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not save payment link."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not create the Razorpay payment link."); }
     finally { setPaymentBusy(""); }
   };
+
   const sendPaymentLinkByEmail = (enquiry: Enquiry) => {
     if (!enquiry.payment_link_url || enquiry.payment_status !== "link_created") {
       setError("Save the verified Razorpay payment link before preparing the customer email.");
@@ -200,17 +196,13 @@ export default function AdminEnquiriesPage() {
                   <input inputMode="decimal" placeholder="e.g. 18.50" value={shippingById[enquiry.id] ?? ""} onChange={e => setShippingById(current => ({ ...current, [enquiry.id]: e.target.value }))}
                     className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
                 </label>
-                <label className="text-xs tracking-wider sm:col-span-2">RAZORPAY PAYMENT LINK ID (plink_...)
-                  <input type="text" placeholder="plink_..." value={razorpayIdById[enquiry.id] ?? ""} onChange={e => setRazorpayIdById(current => ({ ...current, [enquiry.id]: e.target.value }))}
-                    className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
-                </label>
-                <label className="text-xs tracking-wider sm:col-span-2">RAZORPAY PAYMENT LINK URL (CREATE IT IN RAZORPAY FIRST)
-                  <input type="url" placeholder="https://rzp.io/i/..." value={manualLinkById[enquiry.id] ?? ""} onChange={e => setManualLinkById(current => ({ ...current, [enquiry.id]: e.target.value }))}
-                    className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" />
-                </label>
-                <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => saveManualPaymentLink(enquiry)}
-                  className="justify-self-start border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7] disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "SAVE PAYMENT LINK"}</button>
+                <div className="flex flex-col justify-end gap-2">
+                  <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => createPaymentLink(enquiry)}
+                    className="border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7] disabled:opacity-50">{paymentBusy === enquiry.id ? "CREATING SECURE LINK…" : "CREATE SECURE RAZORPAY PAYMENT LINK"}</button>
+                  <p className="text-[11px] leading-5 text-[#716b61]">Creates a USD full-payment link through Razorpay. Razorpay will not email the customer automatically; review the link and send it yourself from Gmail.</p>
+                </div>
               </div>}
+              {enquiry.payment_status === "creating_link" && <p className="mt-4 border border-[#C4AD89] p-3 text-xs">A payment-link request is being checked. Do not create another link until you have checked Razorpay.</p>}
               {enquiry.payment_status === "link_created" && <div className="mt-4 flex flex-wrap gap-2">
                 <button type="button" onClick={() => sendPaymentLinkByEmail(enquiry)}
                   className="border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7]">OPEN PAYMENT EMAIL IN GMAIL</button>
