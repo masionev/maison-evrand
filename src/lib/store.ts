@@ -26,14 +26,14 @@ export const products: Product[] = [
   {
     id: "trouser-001", slug: "refined-tailored-trouser",
     name: "Signature Tailored Trousers", category: "TAILORED SEPARATES",
-    image: "/images/trousers-black.webp", colourImages: { "Black": "/images/trousers-black.webp", "Midnight Navy": "/images/trousers-midnight-navy.webp", "Charcoal": "/images/trousers-charcoal.webp" }, price: 69.99, currency: "USD",
+    image: "/images/trousers-black.webp", colourImages: { "Black": "/images/trousers-black.webp", "Midnight Navy": "/images/trousers-midnight-navy.webp", "Charcoal": "/images/trousers-charcoal.webp" }, price: 84.99, currency: "USD",
     description: "A clean foundation for modern dressing. Request the full measurement chart, fabric details and availability.",
     sizes: ["2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"]
   },
   {
     id: "suit-001", slug: "signature-tailored-suit",
     name: "Signature Tailored Suit", category: "FORMAL TAILORING",
-    image: "/images/suit-black.webp", colourImages: { "Black": "/images/suit-black.webp", "Midnight Navy": "/images/Navy%20Suit%20in%20the%20Stone%20Courtyard.png", "Charcoal": "/images/suit-charcoal.webp" }, price: 149.99, currency: "USD",
+    image: "/images/suit-black.webp", colourImages: { "Black": "/images/suit-black.webp", "Midnight Navy": "/images/Navy%20Suit%20in%20the%20Stone%20Courtyard.png", "Charcoal": "/images/suit-charcoal.webp" }, price: 179.99, currency: "USD",
     description: "A considered silhouette for formal occasions. Request verified fabric details, measurements and current availability.",
     sizes: ["S", "M", "L", "XL", "2XL", "3XL", "4XL"]
   }
