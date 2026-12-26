@@ -101,8 +101,8 @@ export async function onRequestPost({request,env}) {
     await env.DB.prepare(`INSERT INTO orders (
       order_id,razorpay_order_id,customer_name,customer_email,customer_phone,
       address_line1,address_line2,city,state_region,postal_code,country_code,
-      amount_minor,currency,items_json,payment_status,fulfilment_status,refund_status
-    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'created','pending','none')`)
+      amount_minor,currency,items_json,confirmation_due_at,payment_status,fulfilment_status,refund_status
+    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now','+48 hours'),'created','pending','none')`)
       .bind(internalOrderId,gatewayOrder.id,customer.name,customer.email,customer.phone,
         customer.address1,customer.address2||null,customer.city,customer.region||null,
         customer.postal,customer.country,amount,"USD",JSON.stringify(items)).run();
