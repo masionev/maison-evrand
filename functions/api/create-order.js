@@ -70,7 +70,7 @@ export async function onRequestPost({request,env}) {
   const amount=subtotal+shipping;
   if(!Number.isSafeInteger(amount)||amount<=0||amount>3000000) return json({error:"The verified order total is outside the permitted range."},422);
   const internalOrderId="ME-"+crypto.randomUUID().toUpperCase();
-  const receipt="ME"+crypto.randomUUID().replace(/-/g,"").slice(0,32);
+  const receipt=internalOrderId.slice(0,40);
   const itemsSummary=items.map(item=>item.name+" / "+item.size+" / "+item.colour+" × "+item.quantity).join("; ").slice(0,256);
   const deliveryAddress=[customer.address1,customer.address2].filter(Boolean).join(", ").slice(0,256);
   const razorpayNotes={
