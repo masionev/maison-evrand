@@ -56,6 +56,21 @@ export default function AdminOrdersPage() {
     finally { setBusy(""); }
   }
 
+  async function retryEmail(order: Order, action: "retry_payment_receipt_email" | "retry_order_confirmation_email") {
+    setBusy(order.order_id); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/admin/orders", {
+        method: "POST", headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
+        body: JSON.stringify({ action, order_id: order.order_id }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || "Email could not be sent.");
+      setNotice("Email sent successfully.");
+      await loadOrders();
+    } catch (e) { setError(e instanceof Error ? e.message : "Email could not be sent."); }
+    finally { setBusy(""); }
+  }
+
   async function saveTracking(order: Order) {
     const values = tracking[order.order_id] || {
       carrier: order.carrier_name || "", number: order.tracking_number || "", url: order.tracking_url || "",
@@ -139,6 +154,12 @@ export default function AdminOrdersPage() {
               <p>Admin approval: {order.admin_approved_at ? "Approved " + order.admin_approved_at : "Awaiting your approval"}</p>
               <p>Shipping email: {order.shipping_email_status || "pending"}</p>
             </div>
+            {paid && <div className="mt-3 flex flex-wrap gap-3">
+              {order.payment_receipt_email_status !== "sent" && <button onClick={() => retryEmail(order, "retry_payment_receipt_email")} disabled={busy !== ""}
+                className="border border-[#8D7658] px-4 py-2 text-[9px] tracking-[0.12em] disabled:opacity-50">RETRY PAYMENT RECEIPT EMAIL</button>}
+              {order.admin_approved_at && order.order_confirmation_email_status !== "sent" && <button onClick={() => retryEmail(order, "retry_order_confirmation_email")} disabled={busy !== ""}
+                className="border border-[#8D7658] px-4 py-2 text-[9px] tracking-[0.12em] disabled:opacity-50">RETRY ORDER CONFIRMATION EMAIL</button>}
+            </div>}
             {paid && !order.admin_approved_at && <div className="mt-5 border-t border-[#C4AD89] pt-5">
               <p className="text-sm">Confirm supplier availability and review the order details before approving.</p>
               <button onClick={() => approveOrder(order)} disabled={busy !== ""}
