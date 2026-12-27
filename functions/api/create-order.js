@@ -41,8 +41,6 @@ export async function onRequestPost({request,env}){
    if(existing.state==="created")return json({ok:true,order_id:existing.razorpay_order_id,amount:existing.amount_minor,currency:existing.currency,key_id:env.RAZORPAY_KEY_ID,reused:true});
    return json({error:existing.state==="processing"?"Your secure checkout is still being prepared. Please wait a moment and retry.":"This checkout attempt could not be completed. Refresh checkout to start a new attempt."},409);
   }
-  const otp=await env.DB.prepare("SELECT verified_at,used_at FROM checkout_email_otps WHERE email=?").bind(customer.email).first();
-  if(!otp?.verified_at||otp.used_at||Date.parse(otp.verified_at.replace(" ","T")+"Z")<Date.now()-15*60*1000)return json({error:"Verify your email address before continuing to payment."},403);
   for(const item of items){
    const rate=await env.DB.prepare("SELECT shipping_minor FROM checkout_shipping_rates WHERE country_code=? AND product_id=? AND size=? AND active=1 AND verified_at IS NOT NULL").bind(customer.country,item.productId,item.size).first();
    if(!rate||!Number.isSafeInteger(rate.shipping_minor)||rate.shipping_minor<=0)return json({error:"Shipping for your selected items and delivery destination has not been verified yet. No payment has been taken. Please contact customer support."},409);
@@ -63,7 +61,6 @@ export async function onRequestPost({request,env}){
   await env.DB.prepare(`INSERT INTO orders(order_id,razorpay_order_id,customer_name,customer_email,customer_phone,address_line1,address_line2,city,state_region,postal_code,country_code,amount_minor,currency,items_json,payment_status,fulfilment_status,refund_status,shipping_minor,checkout_idempotency_key)
    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'created','pending','none',?,?)`).bind(internalOrderId,gateway.id,customer.name,customer.email,customer.phone,customer.address1,customer.address2||null,customer.city,customer.region||null,customer.postal,customer.country,amount,"USD",JSON.stringify(items),shipping,idempotencyKey).run();
   await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='created',order_id=?,razorpay_order_id=?,updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=?").bind(internalOrderId,gateway.id,idempotencyKey).run();
-  await env.DB.prepare("UPDATE checkout_email_otps SET used_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE email=? AND verified_at IS NOT NULL AND used_at IS NULL").bind(customer.email).run();
   return json({ok:true,order_id:gateway.id,amount,currency:"USD",key_id:env.RAZORPAY_KEY_ID,product_subtotal:subtotal,shipping});
  }catch(error){
   return json({error:"Secure checkout could not be completed safely. Please refresh or contact customer support; do not submit repeated payments."},503);
