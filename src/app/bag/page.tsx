@@ -75,7 +75,7 @@ export default function BagPage() {
   return (
     <main className="min-h-screen bg-[#F3EFE7] text-[#22221F]">
       <StoreHeader />
-      <section className="mx-auto max-w-6xl px-6 py-14 md:py-20">
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 md:py-20">
         <p className="text-[9px] tracking-[0.25em] text-[#C4AD89]">YOUR SELECTION</p>
         <h1 className="mt-4 font-serif text-5xl md:text-6xl">Shopping Bag.</h1>
         {storageError && <p role="alert" className="mt-6 border border-red-800/30 bg-red-50/60 p-4 text-sm text-red-900">{storageError}</p>}
@@ -85,7 +85,7 @@ export default function BagPage() {
             <Link href="/#collection" className="mt-6 inline-block bg-[#22221F] px-6 py-4 text-[9px] tracking-[0.2em] text-[#F3EFE7]">EXPLORE THE COLLECTION</Link>
           </div>
         ) : (
-          <div className="mt-10 grid gap-10 md:grid-cols-[1fr_340px]">
+          <div className="mt-8 grid min-w-0 gap-8 sm:mt-10 sm:gap-10 md:grid-cols-[minmax(0,1fr)_340px]">
             <div className="space-y-6">
               {enriched.map(line => (
                 <article key={`${line.productId}-${line.size}-${line.colour}`} className="flex flex-col gap-4 border-b border-[#C4AD89] pb-6 sm:flex-row sm:gap-5">
@@ -108,7 +108,7 @@ export default function BagPage() {
                 </article>
               ))}
             </div>
-            <aside className="h-fit border border-[#C4AD89] p-6">
+            <aside className="h-fit min-w-0 border border-[#C4AD89] p-4 sm:p-6">
               <h2 className="font-serif text-2xl">Order summary</h2>
               <div className="mt-6 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Items ({enriched.reduce((sum, line) => sum + line.quantity, 0)})</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums"><CurrencyPrice amount={subtotal} /></span></div>
               <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 border-t border-[#C4AD89]/60 pt-4 font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums"><CurrencyPrice amount={subtotal} /></span></div>
