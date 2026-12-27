@@ -13,20 +13,20 @@ const guides = {
       ["Shoulder (in)", "17.1", "18.3", "19.3", "20.3", "21.3", "22.2", "23.2", "24.2", "25.2"],
       ["Bust (in)", "38.6", "42.1", "45.3", "48.4", "51.6", "54.7", "57.9", "61.0", "64.2"],
       ["Sleeve (in)", "23.6", "24.2", "24.8", "25.4", "26.0", "26.6", "27.2", "27.8", "28.3"],
-      ["Length (cm)", "71", "73", "75", "77", "79", "81", "83", "85", "87"],
+      ["Length (cm)", "71", "73", "75", "77", "79", "81", "83"],
       ["Shoulder (cm)", "43.5", "46.5", "49", "51.5", "54", "56.5", "59", "61.5", "64"],
       ["Bust (cm)", "98", "107", "115", "123", "131", "139", "147", "155", "163"],
-      ["Sleeve (cm)", "60", "61.5", "63", "64.5", "66", "67.5", "69", "70.5", "72"],
+      ["Sleeve (cm)", "60", "61.5", "63", "64.5", "66", "67.5", "69"],
     ],
     note: "Measurements are taken with the garment laid flat. Actual product measurements may vary by up to 5 cm.",
   },
   suit: {
     title: "Signature Tailored Suit — Jacket",
-    sizes: ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"],
+    sizes: ["S", "M", "L", "XL", "2XL", "3XL", "4XL"],
     rows: [
       ["Length (cm)", "71", "73", "75", "77", "79", "81", "83", "85", "87"],
-      ["Shoulder (cm)", "44", "46.5", "49", "51.5", "54", "56.5", "59", "61.5", "64"],
-      ["Bust (cm)", "99", "107", "115", "123", "131", "139", "147", "155", "163"],
+      ["Shoulder (cm)", "44", "46.5", "49", "51.5", "54", "56.5", "59"],
+      ["Bust (cm)", "99", "107", "115", "123", "131", "139", "147"],
       ["Sleeve (cm)", "60", "61.5", "63", "64.5", "66", "67.5", "69", "70.5", "72"],
     ],
     note: "This supplier chart provides jacket measurements only. Trouser measurements are not included in this suit chart. Measurements may vary by up to 5 cm.",
@@ -77,21 +77,22 @@ export default function SizeGuide({ kind }: { kind: GuideKind }) {
   const guide = guides[kind];
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="mt-3 text-[10px] tracking-[0.16em] underline underline-offset-4 hover:text-[#9B7445]" aria-haspopup="dialog">
+      <button type="button" onClick={() => setOpen(true)} className="mt-3 inline-flex min-h-11 touch-manipulation items-center text-xs tracking-[0.12em] underline underline-offset-4 hover:text-[#9B7445]" aria-haspopup="dialog">
         VIEW SIZE GUIDE
       </button>
-      {open && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-3 sm:p-6" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
-        <section role="dialog" aria-modal="true" aria-labelledby="size-guide-title" className="relative max-h-[92vh] w-full max-w-5xl overflow-y-auto bg-[#F3EFE7] p-5 text-[#22221F] shadow-2xl sm:p-8">
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close size guide" className="absolute right-4 top-3 text-2xl leading-none">×</button>
+      {open && <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/65 p-2 sm:items-center sm:p-6" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="size-guide-title" className="relative my-2 max-h-[calc(100dvh-1rem)] w-full max-w-5xl overflow-y-auto overscroll-contain bg-[#F3EFE7] p-4 pb-6 text-[#22221F] shadow-2xl sm:my-0 sm:max-h-[92vh] sm:p-8">
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close size guide" className="absolute right-3 top-2 z-10 flex min-h-11 min-w-11 touch-manipulation items-center justify-center text-2xl leading-none">×</button>
           <p className="text-center text-[9px] tracking-[0.3em] text-[#9B7445]">MAISON ÉVRAND · SIZE GUIDE</p>
           <h2 id="size-guide-title" className="mt-2 text-center font-serif text-2xl sm:text-3xl">{guide.title}</h2>
-          <div className="mt-5 grid items-center gap-4 md:grid-cols-[0.8fr_1.2fr]">
+          <div className="mt-5 grid min-w-0 items-center gap-4 md:grid-cols-[0.8fr_1.2fr]">
             <div className="border-y border-[#C4AD89] py-3"><MeasurementIllustration kind={kind}/><p className="text-center text-[9px] tracking-[0.12em] text-[#6D665B]">GARMENT MEASUREMENT DIAGRAM</p></div>
-            <div className="overflow-x-auto">
+            <div className="min-w-0 overflow-x-auto overscroll-x-contain rounded-sm border border-[#C4AD89]/50" role="region" aria-label="Scrollable size measurement table" tabIndex={0}>
               <table className="w-full min-w-[620px] border-collapse text-center text-[11px] sm:text-xs">
                 <thead><tr className="bg-[#22221F] text-[#F3EFE7]"><th className="p-2 text-left">Measurement</th>{guide.sizes.map(size => <th key={size} className="p-2">{size}</th>)}</tr></thead>
                 <tbody>{guide.rows.map(row => <tr key={row[0]} className="border-b border-[#C4AD89]/70"><th className="whitespace-nowrap p-2 text-left font-medium">{row[0]}</th>{row.slice(1).map((value, index) => <td key={index} className="p-2 tabular-nums">{value}</td>)}</tr>)}</tbody>
               </table>
+              <p className="sticky left-0 mt-2 text-[10px] text-[#6D665B] md:hidden">Swipe sideways to view all sizes →</p>
             </div>
           </div>
           <p className="mt-5 text-center text-xs leading-6 text-[#625C52]">{guide.note}</p>
