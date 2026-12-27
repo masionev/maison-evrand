@@ -81,7 +81,7 @@ export default function AdminEnquiriesPage() {
   };
   const createPaymentLink = async (enquiry: Enquiry) => {
     const raw = shippingById[enquiry.id] ?? "";
-    if (!/^\\d+(\\.\\d{1,2})?$/.test(raw)) { setError("Enter verified shipping in USD, for example 18.50."); return; }
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) { setError("Enter verified shipping in USD, for example 18.50."); return; }
     setPaymentBusy(enquiry.id); setError("");
     try {
       const response = await fetch("/api/admin/enquiries", { method: "POST", headers: {
