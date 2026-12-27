@@ -94,11 +94,11 @@ export default function BagPage() {
                     <div>
                       <p className="text-[9px] tracking-[0.15em] text-[#C4AD89]">{line.product!.category}</p>
                       <h2 className="mt-2 font-serif text-2xl">{line.product!.name}</h2>
-                      <p className="mt-2 text-xs text-[#22221F]/70">Size: {line.size} · Colour: {line.colour}</p>
+                      <p className="mt-2 text-sm text-[#22221F]/80"><span className="font-medium">Selected size:</span> {line.size} <span className="mx-1 text-[#C4AD89]">·</span> <span className="font-medium">Colour:</span> {line.colour}</p>
                       <p className="mt-1 text-sm tabular-nums"><CurrencyPrice amount={line.product!.price} /> each</p>
                     </div>
-                    <div className="mt-4 flex flex-wrap items-center gap-3 text-xs">
-                      <button type="button" aria-label={`Decrease quantity of ${line.product!.name}`} disabled={line.quantity <= 1} onClick={() => changeQuantity(line, line.quantity - 1)} className="border border-[#C4AD89] px-3 py-2 disabled:opacity-40">−</button>
+                    <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                      <button type="button" aria-label={`Decrease quantity of ${line.product!.name}`} disabled={line.quantity <= 1} onClick={() => changeQuantity(line, line.quantity - 1)} className="min-h-11 min-w-11 touch-manipulation border border-[#C4AD89] px-3 py-2 text-base disabled:opacity-40">−</button>
                       <span aria-live="polite" className="min-w-5 text-center tabular-nums">{line.quantity}</span>
                       <button type="button" aria-label={`Increase quantity of ${line.product!.name}`} disabled={line.quantity >= 10} onClick={() => changeQuantity(line, line.quantity + 1)} className="border border-[#C4AD89] px-3 py-2 disabled:opacity-40">+</button>
                       <span className="ml-auto tabular-nums font-medium"><CurrencyPrice amount={line.product!.price * line.quantity} /></span>
