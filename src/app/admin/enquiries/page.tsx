@@ -8,7 +8,7 @@ type Enquiry = {
   address_line1: string; address_line2: string | null; city: string; state_region: string | null;
   postal_code: string; country_code: string; items_json: string; item_subtotal_minor: number;
   currency: string; status: "new" | "reviewing" | "replied" | "closed";
-  support_email_status: string; shipping_minor: number | null; final_total_minor: number | null; payment_link_url: string | null; payment_status: "unpaid" | "creating_link" | "link_created" | "paid"; paid_at: string | null; created_at: string;
+  support_email_status: string; shipping_minor: number | null; final_total_minor: number | null; payment_link_url: string | null; payment_status: "unpaid" | "creating_link" | "link_created" | "paid"; paid_at: string | null; payment_confirmation_email_status: string; shipping_email_status: string; tracking_number: string | null; tracking_url: string | null; created_at: string;
 };
 const queues = ["new", "reviewing", "replied", "closed"] as const;
 const money = (minor: number) => `${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(minor / 100)} USD`;
@@ -23,6 +23,8 @@ export default function AdminEnquiriesPage() {
   const [paymentBusy, setPaymentBusy] = useState("");
   const [paymentLinks, setPaymentLinks] = useState<Record<string, string>>({});
   const [manualLinkById, setManualLinkById] = useState<Record<string, string>>({});
+  const [trackingNumberById, setTrackingNumberById] = useState<Record<string, string>>({});
+  const [trackingUrlById, setTrackingUrlById] = useState<Record<string, string>>({});
   const load = useCallback(async (nextStatus = status) => {
     if (!token.trim()) { setError("Enter the private admin token."); return; }
     setLoading(true); setError("");
@@ -92,6 +94,34 @@ export default function AdminEnquiriesPage() {
       setPaymentLinks(current => ({ ...current, [enquiry.id]: data.payment_url }));
       await load(status);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save payment link."); }
+    finally { setPaymentBusy(""); }
+  };
+  const saveTracking = async (enquiry: Enquiry) => {
+    const tracking_number = (trackingNumberById[enquiry.id] ?? enquiry.tracking_number ?? "").trim();
+    const tracking_url = (trackingUrlById[enquiry.id] ?? enquiry.tracking_url ?? "").trim();
+    if (!tracking_number || !/^https:\/\//i.test(tracking_url)) { setError("Enter a tracking number and secure HTTPS tracking URL."); return; }
+    setPaymentBusy(enquiry.id); setError("");
+    try {
+      const response = await fetch("/api/admin/enquiries", { method: "PATCH", headers: {
+        "Content-Type": "application/json", "x-admin-review-token": token,
+      }, body: JSON.stringify({ id: enquiry.id, action: "set_tracking", tracking_number, tracking_url }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not save tracking.");
+      await load(status);
+      if (!data.email_sent) setError("Tracking saved. Shipment email was not sent: " + (data.email_status || "check email configuration") + ". You can retry after correcting the issue.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not save tracking."); }
+    finally { setPaymentBusy(""); }
+  };
+  const retryEmail = async (enquiry: Enquiry, action: "retry_payment_confirmation_email" | "retry_shipping_email") => {
+    setPaymentBusy(enquiry.id); setError("");
+    try {
+      const response = await fetch("/api/admin/enquiries", { method: "PATCH", headers: {
+        "Content-Type": "application/json", "x-admin-review-token": token,
+      }, body: JSON.stringify({ id: enquiry.id, action }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Email retry failed.");
+      await load(status);
+    } catch (e) { setError(e instanceof Error ? e.message : "Email retry failed."); }
     finally { setPaymentBusy(""); }
   };
   const sendPaymentLinkByEmail = (enquiry: Enquiry) => {
@@ -196,7 +226,7 @@ export default function AdminEnquiriesPage() {
               <p className="text-xs tracking-wider">REQUESTED ITEMS</p>
               {items.map((item, i) => <p key={i} className="mt-2 text-sm">{item.name} · {item.size} · {item.colour} · Qty {item.quantity} · {money(item.unitPriceMinor ?? 0)} each · Line {money((item.unitPriceMinor ?? 0) * item.quantity)}</p>)}
               <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{money(enquiry.item_subtotal_minor)}</span></div>
-              <p className="mt-2 text-xs text-[#716b61]">Email status: no email is sent automatically. Review the enquiry and send any email manually when you are ready.</p>
+              <p className="mt-2 text-xs text-[#716b61]">Payment confirmation email: {enquiry.payment_confirmation_email_status || "pending"}</p>
               <p className="mt-2 text-xs uppercase tracking-wider">Payment: {enquiry.payment_status}{enquiry.paid_at ? " · paid " + new Date(enquiry.paid_at.replace(" ", "T") + "Z").toLocaleString() : ""}</p>
               <div className="mt-2 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Shipping</span><span className="text-right font-sans text-sm font-semibold tabular-nums">{enquiry.shipping_minor !== null ? money(enquiry.shipping_minor) : "Pending verification"}</span></div>
               <div className="mt-1 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded; if applicable</span></div>
@@ -213,6 +243,21 @@ export default function AdminEnquiriesPage() {
                 </label>
                 <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => saveManualPaymentLink(enquiry)}
                   className="justify-self-start border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7] disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "SAVE PAYMENT LINK"}</button>
+              </div>}
+              {enquiry.payment_status === "paid" && <div className="mt-5 grid gap-3 border-t border-[#C4AD89] pt-4 sm:grid-cols-2">
+                <p className="text-xs uppercase tracking-wider sm:col-span-2">FULFILMENT & TRACKING</p>
+                <p className="text-xs text-[#716b61]">Payment email: {enquiry.payment_confirmation_email_status} · Shipment email: {enquiry.shipping_email_status}</p>
+                <div className="flex flex-wrap gap-2">
+                  {enquiry.payment_confirmation_email_status !== "sent" && <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => retryEmail(enquiry, "retry_payment_confirmation_email")} className="border border-[#C4AD89] px-3 py-2 text-xs disabled:opacity-50">RETRY PAYMENT EMAIL</button>}
+                  {enquiry.shipping_email_status === "failed" && <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => retryEmail(enquiry, "retry_shipping_email")} className="border border-[#C4AD89] px-3 py-2 text-xs disabled:opacity-50">RETRY TRACKING EMAIL</button>}
+                </div>
+                <label className="text-xs tracking-wider">TRACKING NUMBER
+                  <input value={trackingNumberById[enquiry.id] ?? enquiry.tracking_number ?? ""} onChange={e => setTrackingNumberById(current => ({ ...current, [enquiry.id]: e.target.value }))} className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" placeholder="Carrier tracking number" />
+                </label>
+                <label className="text-xs tracking-wider">SECURE TRACKING URL
+                  <input type="url" value={trackingUrlById[enquiry.id] ?? enquiry.tracking_url ?? ""} onChange={e => setTrackingUrlById(current => ({ ...current, [enquiry.id]: e.target.value }))} className="mt-2 block w-full border border-[#C4AD89] bg-transparent px-3 py-2 text-sm tracking-normal" placeholder="https://carrier.example/track/..." />
+                </label>
+                <button type="button" disabled={paymentBusy === enquiry.id} onClick={() => saveTracking(enquiry)} className="justify-self-start border border-[#22221F] bg-[#22221F] px-4 py-3 text-xs text-[#F3EFE7] disabled:opacity-50">{paymentBusy === enquiry.id ? "SAVING…" : "SAVE TRACKING & EMAIL CUSTOMER"}</button>
               </div>}
               {enquiry.payment_status === "link_created" && <div className="mt-4 flex flex-wrap gap-2">
                 <button type="button" onClick={() => sendPaymentLinkByEmail(enquiry)}
