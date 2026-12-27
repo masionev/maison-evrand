@@ -40,8 +40,8 @@ export default function StoreHeader() {
           <a href="mailto:maison.evrand.support@gmail.com" className="text-[9px] tracking-[0.19em] transition-colors hover:text-[#C4AD89]">CONTACT</a>
         </nav>
         <div className="flex items-center gap-1 sm:gap-3">
-          <Link href="/search" aria-label="Search the collection" title="Search" className="flex h-10 w-10 items-center justify-center transition-colors hover:text-[#C4AD89]"><Icon name="search"/></Link>
-          <Link href="/account" aria-label="Customer account" title="My account" className="flex h-10 w-10 items-center justify-center transition-colors hover:text-[#C4AD89]"><Icon name="user"/></Link>
+          <Link href="/search" aria-label="Search the collection" title="Search" className="hidden h-10 w-10 items-center justify-center transition-colors hover:text-[#C4AD89] sm:flex"><Icon name="search"/></Link>
+          <Link href="/account" aria-label="Customer account" title="My account" className="hidden h-10 w-10 items-center justify-center transition-colors hover:text-[#C4AD89] sm:flex"><Icon name="user"/></Link>
           <Link href="/bag" aria-label={`Shopping bag, ${count} items`} title="Shopping bag" className="relative flex h-10 w-10 items-center justify-center transition-colors hover:text-[#C4AD89]"><Icon name="bag"/><span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C4AD89] px-1 text-[9px] font-medium text-[#22221F]">{count}</span></Link>
           <details className="relative ml-1 lg:hidden">
             <summary aria-label="Open navigation menu" className="flex h-10 w-10 cursor-pointer list-none items-center justify-center transition-colors hover:text-[#C4AD89] [&::-webkit-details-marker]:hidden"><Icon name="menu"/></summary>
