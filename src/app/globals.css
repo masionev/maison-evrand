@@ -112,6 +112,27 @@ textarea {
   img {
     object-position: center;
   }
+
+  /* Keep editorial headings expressive without overwhelming phone screens. */
+  .text-6xl {
+    font-size: clamp(2.5rem, 8vw, 3.25rem);
+  }
+
+  .text-5xl {
+    font-size: clamp(2.2rem, 7vw, 3rem);
+  }
+
+  .text-4xl {
+    font-size: clamp(1.9rem, 6vw, 2.45rem);
+  }
+
+  .text-3xl {
+    font-size: clamp(1.6rem, 5vw, 2rem);
+  }
+
+  p, li {
+    overflow-wrap: anywhere;
+  }
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
