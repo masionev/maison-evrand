@@ -183,6 +183,7 @@ export default function AdminEnquiriesPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not record payment.");
       await load(status);
+      if (!data.email_sent) setError("Payment recorded, but the confirmation email was not sent: " + (data.email_status || "check Resend configuration") + ". You can retry the email from this enquiry.");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not record payment."); }
     finally { setPaymentBusy(""); }
   };
