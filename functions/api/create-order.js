@@ -34,6 +34,7 @@ export async function onRequestPost({request,env}){
  if(!Number.isSafeInteger(subtotal)||subtotal<=0||subtotal>2000000)return json({error:"The product subtotal is outside the permitted range."},400);
  items.sort((a,b)=>[a.productId,a.size,a.colour].join("|").localeCompare([b.productId,b.size,b.colour].join("|")));
  const fingerprint=await sha(JSON.stringify({customer,items}));
+ let checkoutStage="database-read";
  try{
   const existing=await env.DB.prepare("SELECT request_fingerprint,state,order_id,razorpay_order_id,amount_minor,currency FROM checkout_idempotency_requests WHERE idempotency_key=?").bind(idempotencyKey).first();
   if(existing){
@@ -48,21 +49,27 @@ export async function onRequestPost({request,env}){
   }
   const amount=subtotal+shipping;
   if(!Number.isSafeInteger(amount)||amount<=0||amount>2000000)return json({error:"The final checkout total is outside the permitted range."},400);
+  checkoutStage="idempotency-write";
   await env.DB.prepare("INSERT INTO checkout_idempotency_requests(idempotency_key,request_fingerprint,state,amount_minor,currency) VALUES(?,?,'processing',?,'USD')").bind(idempotencyKey,fingerprint,amount).run();
+  checkoutStage="rate-limit-check";
   const ip=request.headers.get("CF-Connecting-IP")||"unknown",ipHash=await sha(ip);
   await env.DB.prepare("DELETE FROM checkout_rate_limits WHERE created_at<datetime('now','-1 day')").run();
   const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM checkout_rate_limits WHERE ip_hash=? AND created_at>=datetime('now','-15 minutes')").bind(ipHash).first();
   if((attempts?.n||0)>=8){await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='failed',updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=?").bind(idempotencyKey).run();return json({error:"Too many checkout attempts. Please wait and try again."},429)}
   await env.DB.prepare("INSERT INTO checkout_rate_limits(ip_hash) VALUES(?)").bind(ipHash).run();
   const internalOrderId=crypto.randomUUID(),receipt="ME"+internalOrderId.replace(/-/g,"").slice(0,32);
+  checkoutStage="razorpay-order-create";
   const gatewayResponse=await fetch("https://api.razorpay.com/v1/orders",{method:"POST",headers:{"Authorization":"Basic "+btoa(env.RAZORPAY_KEY_ID+":"+env.RAZORPAY_KEY_SECRET),"Content-Type":"application/json"},body:JSON.stringify({amount,currency:"USD",receipt,notes:{maison_order_id:internalOrderId,product_subtotal_minor:String(subtotal),shipping_minor:String(shipping)}}),signal:AbortSignal.timeout(20000)});
   const gateway=await gatewayResponse.json();
   if(!gatewayResponse.ok||!gateway?.id||gateway.amount!==amount||gateway.currency!=="USD"){await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='failed',updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=?").bind(idempotencyKey).run();return json({error:"Razorpay could not prepare this payment. No payment has been taken."},502)}
+  checkoutStage="order-write";
   await env.DB.prepare(`INSERT INTO orders(order_id,razorpay_order_id,customer_name,customer_email,customer_phone,address_line1,address_line2,city,state_region,postal_code,country_code,amount_minor,currency,items_json,payment_status,fulfilment_status,refund_status,shipping_minor,checkout_idempotency_key)
    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'created','pending','none',?,?)`).bind(internalOrderId,gateway.id,customer.name,customer.email,customer.phone,customer.address1,customer.address2||null,customer.city,customer.region||null,customer.postal,customer.country,amount,"USD",JSON.stringify(items),shipping,idempotencyKey).run();
+  checkoutStage="idempotency-finalize";
   await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='created',order_id=?,razorpay_order_id=?,updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=?").bind(internalOrderId,gateway.id,idempotencyKey).run();
   return json({ok:true,order_id:gateway.id,amount,currency:"USD",key_id:env.RAZORPAY_KEY_ID,product_subtotal:subtotal,shipping});
  }catch(error){
+  console.error("Maison Evrand checkout preparation failed", {stage:checkoutStage, errorName:error?.name||"UnknownError"});
   return json({error:"Secure checkout could not be completed safely. Please refresh or contact customer support; do not submit repeated payments."},503);
  }
 }
