@@ -63,7 +63,8 @@ export async function onRequestPatch({ request, env }) {
         SET payment_status = 'paid', paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
         WHERE id = ? AND payment_status = 'link_created' AND payment_link_url IS NOT NULL`).bind(body.id).run();
       if (result.meta?.changes !== 1) return json({ error: "Only an enquiry with a saved payment link can be marked paid. Verify payment in Razorpay first." }, 409);
-      return json({ ok: true });
+      const email = await sendEnquiryPaymentConfirmationOnce(env, body.id);
+      return json({ ok: true, email_sent: email.sent, email_status: email.reason || "sent" });
     }
     if (!["new", "reviewing", "replied", "closed"].includes(body?.status)) return json({ error: "Choose a valid enquiry status." }, 400);
     const result = await env.DB.prepare("UPDATE customer_enquiries SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
