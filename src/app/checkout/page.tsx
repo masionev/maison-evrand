@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { CartLine, products } from "@/lib/store";
 import StoreHeader from "@/components/StoreHeader";
+import { PHONE_COUNTRIES } from "@/lib/phone-countries";
 
 const BAG_KEY = "maison-evrand-enquiry-bag";
 const COLOURS = ["Black", "Midnight Navy", "Charcoal"];
@@ -57,7 +58,7 @@ function loadRazorpay():Promise<boolean>{
 }
 
 export default function CheckoutPage(){
- const [lines,setLines]=useState<CartLine[]>([]),[ready,setReady]=useState(false),[customer,setCustomer]=useState<Customer>(initialCustomer);
+ const [lines,setLines]=useState<CartLine[]>([]),[ready,setReady]=useState(false),[customer,setCustomer]=useState<Customer>(initialCustomer),[phoneCountry,setPhoneCountry]=useState("IN");
  const [emailCode,setEmailCode]=useState(""),[otpSent,setOtpSent]=useState(false),[emailVerified,setEmailVerified]=useState(false),[otpBusy,setOtpBusy]=useState(false);
  const [error,setError]=useState(""),[submitting,setSubmitting]=useState(false),[paymentMessage,setPaymentMessage]=useState(""),[paidReference,setPaidReference]=useState("");
  const [requestKey,setRequestKey]=useState("");
@@ -78,6 +79,8 @@ export default function CheckoutPage(){
   return()=>{active=false;};
  },[ready,customer.country,lines,quoteAttempt]);
  const update=(field:keyof Customer,value:string)=>{setCustomer(current=>({...current,[field]:value}));if(field==="email") {setEmailVerified(false);setOtpSent(false);setEmailCode("");}setRequestKey("");setError("");};
+ const selectedPhoneCountry=PHONE_COUNTRIES.find(([code])=>code===phoneCountry)||PHONE_COUNTRIES[0];
+ const internationalPhone=selectedPhoneCountry[2]+customer.phone.replace(/\\D/g,"");
  const sendCode=async()=>{
   setError("");const email=customer.email.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setError("Enter a valid email address first.");return;}
   setOtpBusy(true);try{const response=await fetch("/api/request-checkout-otp",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},cache:"no-store",body:JSON.stringify({email})});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Could not send the verification code.");setOtpSent(true);setEmailVerified(false);setPaymentMessage(data.message||"Verification code sent.");}catch(e){setError(e instanceof Error?e.message:"Could not send the verification code.");}finally{setOtpBusy(false);}
@@ -90,7 +93,7 @@ export default function CheckoutPage(){
   if(!enriched.length){setError("Your shopping bag is empty.");return;}if(!emailVerified){setError("Verify your email address first. We will not take payment until this step is complete.");document.getElementById("email-verification")?.scrollIntoView({behavior:"smooth",block:"center"});return;}if(!shippingQuote?.available){setError("We still need a verified shipping rate for this destination. No payment has been created.");setQuoteAttempt(value=>value+1);document.getElementById("shipping-verification")?.scrollIntoView({behavior:"smooth",block:"center"});return;}
   setSubmitting(true);let key=requestKey;if(!key){key=crypto.randomUUID().replace(/-/g,"");setRequestKey(key);}
   try{
-   const response=await fetch("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Idempotency-Key":key},cache:"no-store",body:JSON.stringify({customer,items:enriched.map(line=>({productId:line.productId,size:line.size,colour:line.colour,quantity:line.quantity}))})});
+   const response=await fetch("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Idempotency-Key":key},cache:"no-store",body:JSON.stringify({customer:{...customer,phone:internationalPhone},items:enriched.map(line=>({productId:line.productId,size:line.size,colour:line.colour,quantity:line.quantity}))})});
    const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Secure checkout could not be prepared.");
    const loaded=await loadRazorpay();if(!loaded||!window.Razorpay)throw new Error("Secure payment window could not load. Your order has not been paid. You may retry safely.");
    const razorpay=new window.Razorpay({key:data.key_id,amount:data.amount,currency:data.currency,name:"Maison Évrand",description:"Secure order payment",order_id:data.order_id,prefill:{name:customer.name,email:customer.email,contact:customer.phone},theme:{color:"#22221F"},handler:async(payment)=>{
@@ -109,7 +112,7 @@ export default function CheckoutPage(){
     <section><h2 className="font-serif text-2xl">Contact details</h2><div className="mt-5 grid gap-5 sm:grid-cols-2">
      <label className="text-[11px] tracking-[0.1em] sm:text-xs sm:tracking-[0.12em]">FULL NAME<input required autoComplete="name" maxLength={100} value={customer.name} onChange={e=>update("name",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
      <label className="text-[11px] tracking-[0.1em] sm:text-xs sm:tracking-[0.12em]">EMAIL ADDRESS<input required type="email" autoComplete="email" maxLength={254} value={customer.email} onChange={e=>update("email",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
-     <label className="text-[11px] tracking-[0.1em] sm:col-span-2 sm:text-xs sm:tracking-[0.12em]">PHONE NUMBER<input required type="tel" autoComplete="tel" maxLength={30} value={customer.phone} onChange={e=>update("phone",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
+     <div className="sm:col-span-2"><label className="block text-[11px] tracking-[0.1em] sm:text-xs sm:tracking-[0.12em]">PHONE NUMBER</label><div className="mt-2 grid grid-cols-[minmax(118px,0.8fr)_minmax(0,2fr)] gap-3"><select aria-label="Phone country calling code" value={phoneCountry} onChange={e=>setPhoneCountry(e.target.value)} className="min-h-12 min-w-0 border-b border-[#C4AD89] bg-transparent px-1 py-3 text-sm normal-case tracking-normal outline-none">{PHONE_COUNTRIES.map(([code,name,dial])=><option key={code} value={code}>{name} ({dial})</option>)}</select><input required type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} value={customer.phone} onChange={e=>update("phone",e.target.value.replace(/[^0-9\\s()-]/g,""))} placeholder="Phone number" aria-label="Phone number without country code" className="min-h-12 min-w-0 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></div><p className="mt-2 text-[11px] text-[#22221F]/55">Your saved contact number will include {selectedPhoneCountry[2]}. Select your country code first.</p></div>
     </div></section>
     <section id="email-verification" className="scroll-mt-24 border-t border-[#C4AD89] pt-7"><h2 className="font-serif text-2xl">Verify your email</h2><p className="mt-2 text-xs leading-6 text-[#22221F]/65">We send a six-digit code to confirm that you can access this email address. The code expires in 10 minutes.</p>
      <div className="mt-4 flex flex-wrap gap-3"><button type="button" onClick={sendCode} disabled={otpBusy||emailVerified} className="min-h-12 touch-manipulation bg-[#22221F] px-5 py-3 text-[10px] tracking-[0.12em] text-[#F3EFE7] disabled:opacity-50 sm:text-[11px]">{otpBusy?"PLEASE WAIT":otpSent?"RESEND CODE":"SEND VERIFICATION CODE"}</button>{emailVerified&&<span className="self-center text-xs font-medium">Email verified</span>}</div>
