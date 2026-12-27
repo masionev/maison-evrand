@@ -11,7 +11,7 @@ export default function Home() {
     <main className="min-h-screen overflow-hidden bg-[#F3EFE7] text-[#22221F]">
       <StoreHeader />
 
-      <section className="relative flex min-h-[690px] items-end overflow-hidden bg-[#22221F] md:min-h-[94svh]">
+      <section className="relative flex min-h-[600px] items-end overflow-hidden bg-[#22221F] sm:min-h-[660px] md:min-h-[94svh]">
         <img src={heroImage} alt="Maison Évrand black tailored blazer in a European stone courtyard" className="absolute inset-0 h-full w-full object-cover object-center" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#22221F]/65 via-[#22221F]/25 to-[#22221F]/10" />
         <div className="relative z-10 mx-auto w-full max-w-[1600px] px-5 pb-14 pt-32 text-[#F3EFE7] sm:px-6 sm:pb-20 sm:pt-40 md:px-16 md:pb-28">
