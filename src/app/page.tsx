@@ -14,9 +14,9 @@ export default function Home() {
       <section className="relative flex min-h-[690px] items-end overflow-hidden bg-[#22221F] md:min-h-[94svh]">
         <img src={heroImage} alt="Maison Évrand black tailored blazer in a European stone courtyard" className="absolute inset-0 h-full w-full object-cover object-center" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#22221F]/65 via-[#22221F]/25 to-[#22221F]/10" />
-        <div className="relative z-10 mx-auto w-full max-w-[1600px] px-6 pb-20 pt-44 text-[#F3EFE7] md:px-16 md:pb-28">
+        <div className="relative z-10 mx-auto w-full max-w-[1600px] px-5 pb-14 pt-32 text-[#F3EFE7] sm:px-6 sm:pb-20 sm:pt-40 md:px-16 md:pb-28">
           <p className="mb-6 text-[9px] tracking-[0.34em] text-[#F3EFE7]/75">MAISON ÉVRAND&nbsp; / &nbsp;THE ART OF DRESSING WELL</p>
-          <h1 className="max-w-4xl font-serif text-[clamp(3.8rem,9vw,8.5rem)] leading-[0.88] tracking-[-0.055em]">Dress with<br /><span className="italic font-normal">intention.</span></h1>
+          <h1 className="max-w-4xl font-serif text-[clamp(2.9rem,10.5vw,8.5rem)] leading-[0.88] tracking-[-0.055em]">Dress with<br /><span className="italic font-normal">intention.</span></h1>
           <p className="mt-7 max-w-md text-sm leading-7 text-[#F3EFE7]/85 md:text-base">Modern tailoring. Timeless presence.</p>
           <Link href="#collection" className="mt-9 inline-flex items-center gap-10 border border-[#F3EFE7]/75 px-6 py-4 text-[9px] tracking-[0.22em] transition-all hover:bg-[#F3EFE7] hover:text-[#22221F]">DISCOVER THE EDIT <span className="text-base">↗</span></Link>
         </div>
