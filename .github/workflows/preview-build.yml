@@ -3,9 +3,12 @@ on:
   push:
     branches:
       - cloudflare-development
+      - cloudflare-preview
+      - 'production-release/**'
   pull_request:
     branches:
       - cloudflare-development
+      - cloudflare-preview
 permissions:
   contents: read
 jobs:
