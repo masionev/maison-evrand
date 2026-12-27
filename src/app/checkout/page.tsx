@@ -38,14 +38,22 @@ function normaliseBag(value:unknown):CartLine[]{
  }
  return Array.from(merged.values());
 }
-async function loadRazorpay(){
- if(window.Razorpay)return true;
- return await new Promise<boolean>(resolve=>{
+let razorpayLoadPromise:Promise<boolean>|null=null;
+function loadRazorpay():Promise<boolean>{
+ if(window.Razorpay)return Promise.resolve(true);
+ if(razorpayLoadPromise)return razorpayLoadPromise;
+ razorpayLoadPromise=new Promise<boolean>(resolve=>{
   const existing=document.querySelector<HTMLScriptElement>('script[data-razorpay-checkout="true"]');
-  if(existing){existing.addEventListener("load",()=>resolve(Boolean(window.Razorpay)),{once:true});existing.addEventListener("error",()=>resolve(false),{once:true});return;}
-  const script=document.createElement("script");script.src="https://checkout.razorpay.com/v1/checkout.js";script.async=true;script.dataset.razorpayCheckout="true";
-  script.onload=()=>resolve(Boolean(window.Razorpay));script.onerror=()=>resolve(false);document.body.appendChild(script);
+  if(existing)existing.remove();
+  const script=document.createElement("script");
+  script.src="https://checkout.razorpay.com/v1/checkout.js";
+  script.async=true;
+  script.dataset.razorpayCheckout="true";
+  script.onload=()=>resolve(Boolean(window.Razorpay));
+  script.onerror=()=>{razorpayLoadPromise=null;resolve(false);};
+  document.head.appendChild(script);
  });
+ return razorpayLoadPromise;
 }
 
 export default function CheckoutPage(){
@@ -54,8 +62,8 @@ export default function CheckoutPage(){
  const [error,setError]=useState(""),[submitting,setSubmitting]=useState(false),[paymentMessage,setPaymentMessage]=useState(""),[paidReference,setPaidReference]=useState("");
  const [requestKey,setRequestKey]=useState("");
  const [shippingQuote,setShippingQuote]=useState<{available:boolean;product_subtotal?:number;shipping?:number;total?:number;error?:string}|null>(null);
- const [quoteLoading,setQuoteLoading]=useState(false);
- useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(BAG_KEY)||"[]"),clean=normaliseBag(saved);setLines(clean);if(JSON.stringify(saved)!==JSON.stringify(clean))localStorage.setItem(BAG_KEY,JSON.stringify(clean));}catch{setLines([])}setReady(true)},[]);
+ const [quoteLoading,setQuoteLoading]=useState(false),[quoteAttempt,setQuoteAttempt]=useState(0);
+ useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(BAG_KEY)||"[]"),clean=normaliseBag(saved);setLines(clean);if(JSON.stringify(saved)!==JSON.stringify(clean))localStorage.setItem(BAG_KEY,JSON.stringify(clean));}catch{setLines([])}setReady(true);void loadRazorpay();},[]);
  const enriched=useMemo(()=>lines.map(line=>({...line,product:products.find(p=>p.id===line.productId)})).filter(line=>line.product),[lines]);
  const subtotal=enriched.reduce((sum,line)=>sum+(line.product?.price||0)*line.quantity,0);
  const paymentDisabledReason=paidReference?"Payment is already confirmed.":submitting?"Preparing your secure payment…":!emailVerified?"Verify your email address to continue.":quoteLoading?"Checking verified shipping for your selected items…":!shippingQuote?.available?(shippingQuote?.error||"Shipping has not yet been verified for this exact selection and destination."):"";
@@ -68,7 +76,7 @@ export default function CheckoutPage(){
    .catch(error=>{if(active)setShippingQuote({available:false,error:error instanceof Error?error.message:"Shipping could not be verified."});})
    .finally(()=>{if(active)setQuoteLoading(false);});
   return()=>{active=false;};
- },[ready,customer.country,lines]);
+ },[ready,customer.country,lines,quoteAttempt]);
  const update=(field:keyof Customer,value:string)=>{setCustomer(current=>({...current,[field]:value}));if(field==="email") {setEmailVerified(false);setOtpSent(false);setEmailCode("");}setRequestKey("");setError("");};
  const sendCode=async()=>{
   setError("");const email=customer.email.trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setError("Enter a valid email address first.");return;}
@@ -93,39 +101,39 @@ export default function CheckoutPage(){
    razorpay.open();
   }catch(e){setError(e instanceof Error?e.message:"Secure checkout could not be completed.");}finally{setSubmitting(false);}
  };
- return <main className="min-h-screen bg-[#F3EFE7] text-[#22221F]"><StoreHeader/><section className="mx-auto max-w-6xl px-6 py-14 md:py-20">
+ return <main className="min-h-screen bg-[#F3EFE7] text-[#22221F]"><StoreHeader/><section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 md:py-20">
   <p className="text-[9px] tracking-[0.25em] text-[#C4AD89]">MAISON ÉVRAND / SECURE CHECKOUT</p><h1 className="mt-4 font-serif text-4xl md:text-6xl">Your order.</h1>
   <p className="mt-5 max-w-2xl text-sm leading-7 text-[#22221F]/70">Verify your email, confirm your delivery details and review the final product and shipping total before paying securely with Razorpay.</p>
-  {!ready?<p className="mt-10 text-sm">Loading your selection…</p>:!enriched.length?<div className="mt-10 border-y border-[#C4AD89] py-10"><p className="text-sm">Your shopping bag is empty.</p><Link href="/#collection" className="mt-5 inline-block underline underline-offset-4">Return to the collection</Link></div>:<div className="mt-10 grid gap-12 lg:grid-cols-[1fr_360px]">
-   <form onSubmit={submit} className="space-y-7">
+  {!ready?<p className="mt-10 text-sm">Loading your selection…</p>:!enriched.length?<div className="mt-10 border-y border-[#C4AD89] py-10"><p className="text-sm">Your shopping bag is empty.</p><Link href="/#collection" className="mt-5 inline-block underline underline-offset-4">Return to the collection</Link></div>:<div className="mt-8 grid min-w-0 gap-8 sm:mt-10 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
+   <form onSubmit={submit} className="min-w-0 space-y-7 sm:space-y-8">
     <section><h2 className="font-serif text-2xl">Contact details</h2><div className="mt-5 grid gap-5 sm:grid-cols-2">
-     <label className="text-[10px] tracking-[0.12em]">FULL NAME<input required autoComplete="name" maxLength={100} value={customer.name} onChange={e=>update("name",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
-     <label className="text-[10px] tracking-[0.12em]">EMAIL ADDRESS<input required type="email" autoComplete="email" maxLength={254} value={customer.email} onChange={e=>update("email",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
-     <label className="text-[10px] tracking-[0.12em] sm:col-span-2">PHONE NUMBER<input required type="tel" autoComplete="tel" maxLength={30} value={customer.phone} onChange={e=>update("phone",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
+     <label className="text-[11px] tracking-[0.1em] sm:text-xs sm:tracking-[0.12em]">FULL NAME<input required autoComplete="name" maxLength={100} value={customer.name} onChange={e=>update("name",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
+     <label className="text-[11px] tracking-[0.1em] sm:text-xs sm:tracking-[0.12em]">EMAIL ADDRESS<input required type="email" autoComplete="email" maxLength={254} value={customer.email} onChange={e=>update("email",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
+     <label className="text-[11px] tracking-[0.1em] sm:col-span-2 sm:text-xs sm:tracking-[0.12em]">PHONE NUMBER<input required type="tel" autoComplete="tel" maxLength={30} value={customer.phone} onChange={e=>update("phone",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
     </div></section>
     <section className="border-t border-[#C4AD89] pt-7"><h2 className="font-serif text-2xl">Verify your email</h2><p className="mt-2 text-xs leading-6 text-[#22221F]/65">We send a six-digit code to confirm that you can access this email address. The code expires in 10 minutes.</p>
-     <div className="mt-4 flex flex-wrap gap-3"><button type="button" onClick={sendCode} disabled={otpBusy||emailVerified} className="bg-[#22221F] px-5 py-3 text-[9px] tracking-[0.16em] text-[#F3EFE7] disabled:opacity-50">{otpBusy?"PLEASE WAIT":otpSent?"RESEND CODE":"SEND VERIFICATION CODE"}</button>{emailVerified&&<span className="self-center text-xs font-medium">Email verified</span>}</div>
-     {otpSent&&!emailVerified&&<div className="mt-4 flex flex-wrap gap-3"><input aria-label="Six-digit email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailCode} onChange={e=>setEmailCode(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="6-digit code" className="w-40 border-b border-[#C4AD89] bg-transparent px-2 py-3 text-sm tracking-[0.2em] outline-none"/><button type="button" onClick={verifyCode} disabled={otpBusy||emailCode.length!==6} className="border border-[#22221F] px-5 py-3 text-[9px] tracking-[0.16em] disabled:opacity-50">VERIFY EMAIL</button></div>}
+     <div className="mt-4 flex flex-wrap gap-3"><button type="button" onClick={sendCode} disabled={otpBusy||emailVerified} className="min-h-12 touch-manipulation bg-[#22221F] px-5 py-3 text-[10px] tracking-[0.12em] text-[#F3EFE7] disabled:opacity-50 sm:text-[11px]">{otpBusy?"PLEASE WAIT":otpSent?"RESEND CODE":"SEND VERIFICATION CODE"}</button>{emailVerified&&<span className="self-center text-xs font-medium">Email verified</span>}</div>
+     {otpSent&&!emailVerified&&<div className="mt-4 flex flex-wrap gap-3"><input aria-label="Six-digit email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailCode} onChange={e=>setEmailCode(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="6-digit code" className="w-40 border-b border-[#C4AD89] bg-transparent px-2 py-3 text-sm tracking-[0.2em] outline-none"/><button type="button" onClick={verifyCode} disabled={otpBusy||emailCode.length!==6} className="min-h-12 touch-manipulation border border-[#22221F] px-5 py-3 text-[10px] tracking-[0.12em] disabled:opacity-50 sm:text-[11px]">VERIFY EMAIL</button></div>}
     </section>
     <section className="border-t border-[#C4AD89] pt-7"><h2 className="font-serif text-2xl">Delivery destination</h2><div className="mt-5 grid gap-5 sm:grid-cols-2">
-     <label className="text-[10px] tracking-[0.12em] sm:col-span-2">COUNTRY<select required autoComplete="country" value={customer.country} onChange={e=>update("country",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none">{COUNTRIES.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label>
-     <label className="text-[10px] tracking-[0.12em] sm:col-span-2">ADDRESS LINE 1<input required autoComplete="address-line1" maxLength={150} value={customer.address1} onChange={e=>update("address1",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
-     <label className="text-[10px] tracking-[0.12em] sm:col-span-2">ADDRESS LINE 2 (OPTIONAL)<input autoComplete="address-line2" maxLength={150} value={customer.address2} onChange={e=>update("address2",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
-     <label className="text-[10px] tracking-[0.12em]">CITY<input required autoComplete="address-level2" maxLength={100} value={customer.city} onChange={e=>update("city",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
-     <label className="text-[10px] tracking-[0.12em]">STATE / REGION<input autoComplete="address-level1" maxLength={100} value={customer.region} onChange={e=>update("region",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
-     <label className="text-[10px] tracking-[0.12em] sm:col-span-2">POSTAL / ZIP CODE<input required autoComplete="postal-code" maxLength={30} value={customer.postal} onChange={e=>update("postal",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
+     <label className="text-[11px] tracking-[0.1em] sm:col-span-2 sm:text-xs sm:tracking-[0.12em]">COUNTRY<select required autoComplete="country" value={customer.country} onChange={e=>update("country",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none">{COUNTRIES.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label>
+     <label className="text-[11px] tracking-[0.1em] sm:col-span-2 sm:text-xs sm:tracking-[0.12em]">ADDRESS LINE 1<input required autoComplete="address-line1" maxLength={150} value={customer.address1} onChange={e=>update("address1",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
+     <label className="text-[11px] tracking-[0.1em] sm:col-span-2 sm:text-xs sm:tracking-[0.12em]">ADDRESS LINE 2 (OPTIONAL)<input autoComplete="address-line2" maxLength={150} value={customer.address2} onChange={e=>update("address2",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
+     <label className="text-[11px] tracking-[0.1em] sm:text-xs sm:tracking-[0.12em]">CITY<input required autoComplete="address-level2" maxLength={100} value={customer.city} onChange={e=>update("city",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
+     <label className="text-[11px] tracking-[0.1em] sm:text-xs sm:tracking-[0.12em]">STATE / REGION<input autoComplete="address-level1" maxLength={100} value={customer.region} onChange={e=>update("region",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
+     <label className="text-[11px] tracking-[0.1em] sm:col-span-2 sm:text-xs sm:tracking-[0.12em]">POSTAL / ZIP CODE<input required autoComplete="postal-code" maxLength={30} value={customer.postal} onChange={e=>update("postal",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
     </div></section>
-    <section className="border-t border-[#C4AD89] pt-7"><h2 className="font-serif text-2xl">Secure payment</h2><div className="mt-5 border border-[#C4AD89] p-5">
+    <section className="border-t border-[#C4AD89] pt-7"><h2 className="font-serif text-2xl">Secure payment</h2><div className="mt-5 border border-[#C4AD89] p-4 sm:p-5">
      <p className="text-sm font-medium">Secure payment with Razorpay</p><p className="mt-2 text-xs leading-6 text-[#22221F]/65">Secure payment is processed by Razorpay. Review the product subtotal, verified shipping and final USD total before paying. Import duties, VAT/GST or other local taxes are not included unless shown in your order total. Depending on your country, customs or the delivery carrier may collect these charges separately before delivery. If we receive notice of an additional charge related to your shipment, we will contact you by email.</p>
      <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Your payment button becomes available only after email verification and confirmation of a verified shipping rate for every item in your delivery destination.</p>
     </div></section>
     {error&&<p role="alert" className="border border-red-800/30 bg-red-50/60 p-4 text-sm text-red-900">{error}</p>}
     {paymentMessage&&<p role="status" className="border border-[#C4AD89] p-4 text-sm leading-6">{paymentMessage}{paidReference&&<span className="block mt-2 font-medium">Order reference: {paidReference}</span>}</p>}
-    {paymentDisabledReason&&<p id="payment-availability-note" role="status" aria-live="polite" className="rounded-sm border border-[#C4AD89] bg-white/40 px-4 py-3 text-xs leading-5 text-[#22221F]/80">{paymentDisabledReason}</p>}
-    <button type="submit" aria-describedby={paymentDisabledReason?"payment-availability-note":undefined} disabled={submitting||!emailVerified||!shippingQuote?.available||quoteLoading||Boolean(paidReference)} className="relative z-10 min-h-14 w-full touch-manipulation rounded-sm bg-[#22221F] px-5 py-4 text-center text-[10px] font-medium tracking-[0.16em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8B7658] disabled:cursor-not-allowed disabled:opacity-50">{submitting?"PREPARING SECURE PAYMENT…":paidReference?"PAYMENT CONFIRMED":"CONTINUE TO SECURE PAYMENT"}</button>
+    {paymentDisabledReason&&<div id="payment-availability-note" role="status" aria-live="polite" className="rounded-sm border border-[#C4AD89] bg-white/40 px-4 py-3 text-xs leading-5 text-[#22221F]/80"><p>{paymentDisabledReason}</p>{shippingQuote&&!shippingQuote.available&&!quoteLoading&&<button type="button" onClick={()=>setQuoteAttempt(value=>value+1)} className="mt-3 min-h-11 touch-manipulation border-b border-[#22221F] pb-1 text-[10px] font-medium tracking-[0.1em]">RETRY SHIPPING CHECK</button>}</div>}
+    <button type="submit" aria-describedby={paymentDisabledReason?"payment-availability-note":undefined} disabled={submitting||!emailVerified||!shippingQuote?.available||quoteLoading||Boolean(paidReference)} className="relative z-10 min-h-14 w-full touch-manipulation rounded-sm bg-[#22221F] px-4 py-4 text-center text-[11px] font-medium tracking-[0.1em] sm:px-5 sm:text-xs sm:tracking-[0.14em] text-[#F3EFE7] transition hover:bg-[#C4AD89] hover:text-[#22221F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8B7658] disabled:cursor-not-allowed disabled:opacity-50">{submitting?"PREPARING SECURE PAYMENT…":paidReference?"PAYMENT CONFIRMED":"CONTINUE TO SECURE PAYMENT"}</button>
    </form>
-   <aside className="h-fit border border-[#C4AD89] p-6"><h2 className="font-serif text-2xl">Order summary</h2><div className="mt-6 space-y-5">{enriched.map((line,index)=><div key={`${line.productId}-${index}`} className="flex justify-between gap-4 border-b border-[#C4AD89]/60 pb-4 text-sm"><div className="flex min-w-0 items-start gap-3"><img src={line.product!.colourImages[line.colour as "Black"|"Midnight Navy"|"Charcoal"]||line.product!.image} alt={`${line.product!.name} in ${line.colour}`} className="h-16 w-12 shrink-0 bg-[#F3EFE7] object-cover"/><div className="min-w-0"><p>{line.product!.name}</p><p className="mt-1 text-xs text-[#22221F]/60">{line.size} · {line.colour} · Qty {line.quantity}</p></div></div><span className="whitespace-nowrap tabular-nums">{formatUSD(line.product!.price*line.quantity)}</span></div>)}</div>
-    <div className="mt-6 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 font-serif text-xl"><span>Product subtotal</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{formatUSD(subtotal)}</span></div>
+   <aside className="h-fit min-w-0 border border-[#C4AD89] p-4 sm:p-6"><h2 className="font-serif text-2xl">Order summary</h2><div className="mt-6 space-y-5">{enriched.map((line,index)=><div key={`${line.productId}-${index}`} className="flex justify-between gap-4 border-b border-[#C4AD89]/60 pb-4 text-sm"><div className="flex min-w-0 items-start gap-3"><img src={line.product!.colourImages[line.colour as "Black"|"Midnight Navy"|"Charcoal"]||line.product!.image} alt={`${line.product!.name} in ${line.colour}`} className="h-16 w-12 shrink-0 bg-[#F3EFE7] object-cover"/><div className="min-w-0"><p>{line.product!.name}</p><p className="mt-1 text-xs text-[#22221F]/60">{line.size} · {line.colour} · Qty {line.quantity}</p></div></div><span className="whitespace-nowrap tabular-nums">{formatUSD(line.product!.price*line.quantity)}</span></div>)}</div>
+    <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 font-serif text-lg sm:text-xl"><span>Product subtotal</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{formatUSD(subtotal)}</span></div>
     <div className="mt-4 flex justify-between gap-3 text-sm"><span>Shipping</span><span className="text-right">{quoteLoading?"Checking…":shippingQuote?.available ? formatUSD((shippingQuote.shipping||0)/100) : "Not verified"}</span></div>
     <div className="mt-3 flex justify-between gap-3 border-t border-[#C4AD89] pt-4 font-serif text-xl"><span>Total</span><span className="text-right font-sans text-sm font-semibold tabular-nums">{shippingQuote?.available ? formatUSD((shippingQuote.total||0)/100) : "Unavailable"}</span></div>
     {shippingQuote?.error&&<p role="status" className="mt-3 text-xs leading-5 text-[#8B3A2B]">{shippingQuote.error}</p>}
