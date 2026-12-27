@@ -1,4 +1,4 @@
-import { sendOrderConfirmationOnce } from "../_shared/order-email.js";
+import { sendOrderConfirmationOnce, sendEnquiryPaymentConfirmationOnce } from "../_shared/order-email.js";
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 }
@@ -31,8 +31,9 @@ export async function onRequestPost({ request, env }) {
           .bind(link.reference_id, link.id).first();
         if (enquiry && enquiry.payment_status !== "paid" && Number(link.amount_paid) >= enquiry.final_total_minor &&
             payment.amount === enquiry.final_total_minor && payment.currency === "USD") {
-          await env.DB.prepare("UPDATE customer_enquiries SET payment_status = 'paid', razorpay_payment_id = ?, paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status = 'link_created'")
+          const paid = await env.DB.prepare("UPDATE customer_enquiries SET payment_status = 'paid', razorpay_payment_id = ?, paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND payment_status = 'link_created'")
             .bind(payment.id, enquiry.id).run();
+          if (paid.meta?.changes === 1) await sendEnquiryPaymentConfirmationOnce(env, enquiry.id);
         }
       }
     } else if (event.event === "payment.captured" || event.event === "payment.failed") {
