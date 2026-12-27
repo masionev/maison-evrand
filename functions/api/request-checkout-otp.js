@@ -8,7 +8,6 @@ export async function onRequestPost({request,env}){
  if(!env.DB)missing.push("DB");
  if(!env.RESEND_API_KEY)missing.push("RESEND_API_KEY");
  if(!env.RESEND_FROM_EMAIL)missing.push("RESEND_FROM_EMAIL");
- if(!env.RAZORPAY_KEY_SECRET)missing.push("RAZORPAY_KEY_SECRET");
  if(missing.length){
   const preview=env.CF_PAGES_BRANCH==="cloudflare-development";
   return json({error:preview?"Preview configuration is missing required settings: "+missing.join(", ")+".":"Email verification is not configured yet. Please contact support."},503);
@@ -26,7 +25,7 @@ export async function onRequestPost({request,env}){
   if((limits?.n||0)>=3||(ipLimits?.n||0)>=10)return json({error:"Too many verification requests. Please try again later."},429);
   await env.DB.prepare("INSERT INTO checkout_email_otp_limits(email,ip_hash) VALUES(?,?)").bind(email,ipHash).run();
   const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
-  const codeHash=await sha(env.RAZORPAY_KEY_SECRET+"|"+email+"|"+code);
+  const codeHash=await sha(env.RESEND_API_KEY+"|"+email+"|"+code);
   const expires=new Date(Date.now()+10*60*1000).toISOString().replace("T"," ").slice(0,19);
   await env.DB.prepare("INSERT INTO checkout_email_otps(email,code_hash,expires_at,attempts,verified_at,used_at,last_sent_at,updated_at) VALUES(?,?,?,0,NULL,NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,attempts=0,verified_at=NULL,used_at=NULL,last_sent_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP").bind(email,codeHash,expires).run();
   const html='<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#222;line-height:1.6"><h1 style="font-family:Georgia,serif">Maison Évrand</h1><p>Use this code to verify your email address for checkout:</p><p style="font-size:32px;letter-spacing:8px;font-weight:bold">'+code+'</p><p>This code expires in 10 minutes. If you did not request it, you can ignore this email.</p></div>';
