@@ -51,12 +51,6 @@ export async function onRequestPost({request,env}){
   if(!Number.isSafeInteger(amount)||amount<=0||amount>2000000)return json({error:"The final checkout total is outside the permitted range."},400);
   checkoutStage="idempotency-write";
   await env.DB.prepare("INSERT INTO checkout_idempotency_requests(idempotency_key,request_fingerprint,state,amount_minor,currency) VALUES(?,?,'processing',?,'USD')").bind(idempotencyKey,fingerprint,amount).run();
-  checkoutStage="rate-limit-check";
-  const ip=request.headers.get("CF-Connecting-IP")||"unknown",ipHash=await sha(ip);
-  await env.DB.prepare("DELETE FROM checkout_rate_limits WHERE created_at<datetime('now','-1 day')").run();
-  const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM checkout_rate_limits WHERE ip_hash=? AND created_at>=datetime('now','-15 minutes')").bind(ipHash).first();
-  if((attempts?.n||0)>=8){await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='failed',updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=?").bind(idempotencyKey).run();return json({error:"Too many checkout attempts. Please wait and try again."},429)}
-  await env.DB.prepare("INSERT INTO checkout_rate_limits(ip_hash) VALUES(?)").bind(ipHash).run();
   const internalOrderId=crypto.randomUUID(),receipt="ME"+internalOrderId.replace(/-/g,"").slice(0,32);
   checkoutStage="razorpay-order-create";
   const gatewayResponse=await fetch("https://api.razorpay.com/v1/orders",{method:"POST",headers:{"Authorization":"Basic "+btoa(env.RAZORPAY_KEY_ID+":"+env.RAZORPAY_KEY_SECRET),"Content-Type":"application/json"},body:JSON.stringify({amount,currency:"USD",receipt,notes:{maison_order_id:internalOrderId,product_subtotal_minor:String(subtotal),shipping_minor:String(shipping)}}),signal:AbortSignal.timeout(20000)});
