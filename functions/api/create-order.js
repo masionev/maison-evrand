@@ -65,6 +65,11 @@ export async function onRequestPost({request,env}){
   await env.DB.prepare("INSERT INTO checkout_idempotency_requests(idempotency_key,request_fingerprint,state,amount_minor,currency) VALUES(?,?,'processing',?,'USD')").bind(idempotencyKey,fingerprint,amount).run();
    ownsProcessingClaim=true;
   }
+  const savedOrder=await env.DB.prepare("SELECT order_id,razorpay_order_id,amount_minor,currency FROM orders WHERE checkout_idempotency_key=?").bind(idempotencyKey).first();
+  if(savedOrder){
+   await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='created',order_id=?,razorpay_order_id=?,amount_minor=?,currency=?,updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=?").bind(savedOrder.order_id,savedOrder.razorpay_order_id,savedOrder.amount_minor,savedOrder.currency,idempotencyKey).run();
+   return json({ok:true,order_id:savedOrder.razorpay_order_id,amount:savedOrder.amount_minor,currency:savedOrder.currency,key_id:env.RAZORPAY_KEY_ID,reused:true});
+  }
   const internalOrderId=crypto.randomUUID(),receipt="ME"+internalOrderId.replace(/-/g,"").slice(0,32);
   checkoutStage="razorpay-order-create";
   const gatewayResponse=await fetch("https://api.razorpay.com/v1/orders",{method:"POST",headers:{"Authorization":"Basic "+btoa(env.RAZORPAY_KEY_ID+":"+env.RAZORPAY_KEY_SECRET),"Content-Type":"application/json"},body:JSON.stringify({amount,currency:"USD",receipt,notes:{maison_order_id:internalOrderId,product_subtotal_minor:String(subtotal),shipping_minor:String(shipping)}}),signal:AbortSignal.timeout(20000)});
