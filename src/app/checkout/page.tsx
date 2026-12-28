@@ -58,7 +58,7 @@ function loadRazorpay():Promise<boolean>{
 }
 
 export default function CheckoutPage(){
- const [lines,setLines]=useState<CartLine[]>([]),[ready,setReady]=useState(false),[customer,setCustomer]=useState<Customer>(initialCustomer),[phoneCountry,setPhoneCountry]=useState("IN");
+ const [lines,setLines]=useState<CartLine[]>([]),[ready,setReady]=useState(false),[customer,setCustomer]=useState<Customer>(initialCustomer),[phoneCountry,setPhoneCountry]=useState("US");
  const [error,setError]=useState(""),[submitting,setSubmitting]=useState(false),[paymentMessage,setPaymentMessage]=useState(""),[paidReference,setPaidReference]=useState("");
  const [requestKey,setRequestKey]=useState("");
  const [shippingQuote,setShippingQuote]=useState<{available:boolean;product_subtotal?:number;shipping?:number;total?:number;error?:string}|null>(null);
