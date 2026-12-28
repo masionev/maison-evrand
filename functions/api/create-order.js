@@ -69,7 +69,19 @@ export async function onRequestPost({request,env}){
   await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='created',order_id=?,razorpay_order_id=?,updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=?").bind(internalOrderId,gateway.id,idempotencyKey).run();
   return json({ok:true,order_id:gateway.id,amount,currency:"USD",key_id:env.RAZORPAY_KEY_ID,product_subtotal:subtotal,shipping});
  }catch(error){
-  console.error("Maison Evrand checkout preparation failed", {stage:checkoutStage, errorName:error?.name||"UnknownError"});
-  return json({error:"Secure checkout could not be completed safely. Please refresh or contact customer support; do not submit repeated payments."},503);
+  // The order ID is never returned to the browser unless both the order row and
+  // idempotency record are saved. Mark this unexposed attempt failed so a
+  // deliberate retry can use a fresh idempotency key instead of getting stuck.
+  try{
+   await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='failed',updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=? AND state='processing'").bind(idempotencyKey).run();
+  }catch(markError){
+   console.error("Maison Evrand checkout recovery update failed", {stage:checkoutStage,errorName:markError?.name||"UnknownError"});
+  }
+  console.error("Maison Evrand checkout preparation failed", {
+   stage:checkoutStage,
+   errorName:error?.name||"UnknownError",
+   errorMessage:clean(error?.message,180)||"No error message"
+  });
+  return json({error:"Secure checkout could not be prepared. No payment window was opened. Please try once more; if this continues, contact customer support."},503);
  }
 }
