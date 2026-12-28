@@ -10,13 +10,13 @@ export default function Home() {
     <main className="min-h-screen overflow-hidden bg-[#F3EFE7] text-[#22221F]">
       <StoreHeader />
 
-      <section className="relative flex min-h-[690px] items-end overflow-hidden bg-[#22221F] md:min-h-[94svh]">
-        <img src={heroImage} alt="Maison Évrand black tailored blazer in a European stone courtyard" className="absolute inset-0 h-full w-full object-cover object-center" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#22221F]/65 via-[#22221F]/25 to-[#22221F]/10" />
-        <div className="relative z-10 mx-auto w-full max-w-[1600px] px-6 pb-20 pt-44 text-[#F3EFE7] md:px-16 md:pb-28">
-          <p className="mb-6 text-[9px] tracking-[0.34em] text-[#F3EFE7]/75">MAISON ÉVRAND&nbsp; / &nbsp;THE ART OF DRESSING WELL</p>
-          <h1 className="max-w-4xl font-serif text-[clamp(3.8rem,9vw,8.5rem)] leading-[0.88] tracking-[-0.055em]">Dress with<br /><span className="italic font-normal">intention.</span></h1>
-          <p className="mt-7 max-w-md text-sm leading-7 text-[#F3EFE7]/85 md:text-base">Modern tailoring. Timeless presence.</p>
+      <section className="relative flex min-h-[min(820px,calc(100svh-76px))] items-end overflow-hidden bg-[#22221F] sm:min-h-[680px] md:min-h-[min(94svh,960px)]">
+        <img src={heroImage} alt="Maison Évrand black tailored blazer in a European stone courtyard" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[68%_center] sm:object-[62%_center] md:object-center" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#22221F]/70 via-[#22221F]/35 to-[#22221F]/15 md:from-[#22221F]/65 md:via-[#22221F]/25 md:to-[#22221F]/10" />
+        <div className="relative z-10 mx-auto w-full max-w-[1600px] px-5 pb-14 pt-28 text-[#F3EFE7] sm:px-8 sm:pb-20 sm:pt-36 md:px-16 md:pb-28 md:pt-44">
+          <p className="mb-5 max-w-full text-[8px] tracking-[0.25em] text-[#F3EFE7]/85 sm:mb-6 sm:text-[9px] sm:tracking-[0.34em]">MAISON ÉVRAND&nbsp; / &nbsp;THE ART OF DRESSING WELL</p>
+          <h1 className="max-w-4xl font-serif text-[clamp(3.25rem,12vw,6.5rem)] leading-[0.9] tracking-[-0.055em] sm:text-[clamp(4rem,9vw,8.5rem)] sm:leading-[0.88]">Dress with<br /><span className="italic font-normal">intention.</span></h1>
+          <p className="mt-6 max-w-md text-sm leading-7 text-[#F3EFE7]/90 sm:mt-7 md:text-base">Modern tailoring. Timeless presence.</p>
           <Link href="#collection" className="mt-9 inline-flex items-center gap-10 border border-[#F3EFE7]/75 px-6 py-4 text-[9px] tracking-[0.22em] transition-all hover:bg-[#F3EFE7] hover:text-[#22221F]">DISCOVER THE EDIT <span className="text-base">↗</span></Link>
         </div>
       </section>
