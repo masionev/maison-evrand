@@ -94,7 +94,7 @@ export default function CheckoutPage(){
     catch(e){setError(e instanceof Error?e.message:"Payment verification is pending. Do not pay again.");}
    },modal:{ondismiss:()=>setPaymentMessage("Payment window closed. No payment confirmation was received. You can retry using the same checkout details.")}});
    razorpay.open();
-  }catch(e){setRequestKey("");setError(e instanceof Error?e.message:"Secure checkout could not be completed.");}finally{setSubmitting(false);}
+  }catch(e){setError(e instanceof Error?e.message:"Secure checkout could not be completed.");}finally{setSubmitting(false);}
  };
  return <main className="min-h-screen bg-[#F3EFE7] text-[#22221F]"><StoreHeader/><section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 md:py-20">
   <p className="text-[9px] tracking-[0.25em] text-[#C4AD89]">MAISON ÉVRAND / SECURE CHECKOUT</p><h1 className="mt-4 font-serif text-4xl md:text-6xl">Your order.</h1>
