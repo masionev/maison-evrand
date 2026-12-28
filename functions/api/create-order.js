@@ -37,10 +37,20 @@ export async function onRequestPost({request,env}){
  let checkoutStage="database-read";
  try{
   const existing=await env.DB.prepare("SELECT request_fingerprint,state,order_id,razorpay_order_id,amount_minor,currency FROM checkout_idempotency_requests WHERE idempotency_key=?").bind(idempotencyKey).first();
+  let ownsProcessingClaim=false;
   if(existing){
    if(existing.request_fingerprint!==fingerprint)return json({error:"This checkout reference was already used for different details. Refresh checkout to start again."},409);
    if(existing.state==="created")return json({ok:true,order_id:existing.razorpay_order_id,amount:existing.amount_minor,currency:existing.currency,key_id:env.RAZORPAY_KEY_ID,reused:true});
-   return json({error:existing.state==="processing"?"Your secure checkout is still being prepared. Please wait a moment and retry.":"This checkout attempt could not be completed. Refresh checkout to start a new attempt."},409);
+   if(existing.state==="processing"){
+    // Recover abandoned claims only after the 2-minute lease has expired.
+    const reclaimed=await env.DB.prepare("UPDATE checkout_idempotency_requests SET updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=? AND state='processing' AND updated_at<=datetime('now', '-2 minutes')").bind(idempotencyKey).run();
+    if(!reclaimed.meta?.changes)return json({error:"Your secure checkout is still being prepared. Please wait a moment and retry; do not submit another payment."},409);
+    ownsProcessingClaim=true;
+   }else{
+    const reclaimed=await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='processing',updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=? AND state='failed'").bind(idempotencyKey).run();
+    if(!reclaimed.meta?.changes)return json({error:"Checkout is being recovered. Please retry in a moment."},409);
+    ownsProcessingClaim=true;
+   }
   }
   for(const item of items){
    const rate=await env.DB.prepare("SELECT shipping_minor FROM checkout_shipping_rates WHERE country_code=? AND product_id=? AND size=? AND active=1 AND verified_at IS NOT NULL").bind(customer.country,item.productId,item.size).first();
@@ -67,7 +77,7 @@ export async function onRequestPost({request,env}){
   // idempotency record are saved. Mark this unexposed attempt failed so a
   // deliberate retry can use a fresh idempotency key instead of getting stuck.
   try{
-   await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='failed',updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=? AND state='processing'").bind(idempotencyKey).run();
+   if(ownsProcessingClaim)await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='failed',updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=? AND state='processing'").bind(idempotencyKey).run();
   }catch(markError){
    console.error("Maison Evrand checkout recovery update failed", {stage:checkoutStage,errorName:markError?.name||"UnknownError"});
   }
