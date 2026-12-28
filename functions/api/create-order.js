@@ -34,7 +34,7 @@ export async function onRequestPost({request,env}){
  if(!Number.isSafeInteger(subtotal)||subtotal<=0||subtotal>2000000)return json({error:"The product subtotal is outside the permitted range."},400);
  items.sort((a,b)=>[a.productId,a.size,a.colour].join("|").localeCompare([b.productId,b.size,b.colour].join("|")));
  const fingerprint=await sha(JSON.stringify({customer,items}));
- let checkoutStage="database-read";
+ let checkoutStage="database-read",ownsProcessingClaim=false;
  try{
   const existing=await env.DB.prepare("SELECT request_fingerprint,state,order_id,razorpay_order_id,amount_minor,currency FROM checkout_idempotency_requests WHERE idempotency_key=?").bind(idempotencyKey).first();
 
@@ -45,7 +45,6 @@ export async function onRequestPost({request,env}){
   }
   const amount=subtotal+shipping;
   if(!Number.isSafeInteger(amount)||amount<=0||amount>2000000)return json({error:"The final checkout total is outside the permitted range."},400);
-  let ownsProcessingClaim=false;
   if(existing){
    if(existing.request_fingerprint!==fingerprint)return json({error:"This checkout reference was already used for different details. Refresh checkout to start again."},409);
    if(existing.state==="created")return json({ok:true,order_id:existing.razorpay_order_id,amount:existing.amount_minor,currency:existing.currency,key_id:env.RAZORPAY_KEY_ID,reused:true});
@@ -82,9 +81,8 @@ export async function onRequestPost({request,env}){
   await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='created',order_id=?,razorpay_order_id=?,updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=?").bind(internalOrderId,gateway.id,idempotencyKey).run();
   return json({ok:true,order_id:gateway.id,amount,currency:"USD",key_id:env.RAZORPAY_KEY_ID,product_subtotal:subtotal,shipping});
  }catch(error){
-  // The order ID is never returned to the browser unless both the order row and
-  // idempotency record are saved. Mark this unexposed attempt failed so a
-  // deliberate retry can use a fresh idempotency key instead of getting stuck.
+  // The order ID is never returned unless both the order row and idempotency
+  // record are saved. Release only the processing claim owned by this request.
   try{
    if(ownsProcessingClaim)await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='failed',updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=? AND state='processing'").bind(idempotencyKey).run();
   }catch(markError){
