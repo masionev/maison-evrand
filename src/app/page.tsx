@@ -60,8 +60,8 @@ export default function Home() {
       </section>
 
       <section id="standard" className="grid bg-[#22221F] text-[#F3EFE7] md:grid-cols-2">
-        <div className="min-h-[420px] overflow-hidden md:min-h-[620px]">
-          <img src={campaignImage} alt="Maison Évrand editorial campaign" className="h-full min-h-[420px] w-full object-cover md:min-h-[620px]" />
+        <div className="overflow-hidden bg-[#22221F] md:min-h-[620px]">
+          <img src={campaignImage} alt="Maison Évrand editorial campaign" loading="lazy" decoding="async" className="block h-auto w-full object-contain md:h-full md:min-h-[620px] md:object-cover" />
         </div>
         <div className="flex flex-col justify-center px-7 py-20 md:px-16 md:py-28">
           <p className="mb-6 text-[9px] tracking-[0.28em] text-[#C4AD89]">THE ÉVRAND STANDARD</p>
