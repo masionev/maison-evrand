@@ -31,11 +31,6 @@ export async function onRequestPost({ request, env }) {
     const order = await env.DB.prepare("SELECT order_id, razorpay_order_id, razorpay_payment_id, amount_minor, currency, payment_status FROM orders WHERE razorpay_order_id = ?")
       .bind(orderId).first();
     if (!order) return json({ error: "We could not match this payment to an order." }, 404);
-    if (order.payment_status === "paid") {
-      if (order.razorpay_payment_id !== paymentId) return json({ error: "This order has already been paid using a different payment." }, 409);
-      await sendOrderConfirmationOnce(env, order.order_id);
-      return json({ ok: true, order_reference: order.order_id });
-    }
     const expected = await hmacHex(env.RAZORPAY_KEY_SECRET, orderId + "|" + paymentId);
     if (!equalHex(expected, signature)) return json({ error: "Payment verification failed. Please contact customer support before retrying payment." }, 400);
     const auth = "Basic " + btoa(env.RAZORPAY_KEY_ID + ":" + env.RAZORPAY_KEY_SECRET);
