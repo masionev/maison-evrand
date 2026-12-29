@@ -10,8 +10,8 @@ export default function Home() {
     <main className="min-h-screen overflow-hidden bg-[#F3EFE7] text-[#22221F]">
       <StoreHeader />
 
-      <section className="relative flex min-h-[760px] items-end overflow-hidden bg-[#22221F] sm:min-h-[820px] md:min-h-[min(94svh,960px)]">
-        <img src={heroImage} alt="Maison Évrand black tailored blazer in a European stone courtyard" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[58%_center] sm:object-[62%_center] md:object-center" />
+      <section className="relative flex min-h-[760px] flex-col items-stretch overflow-hidden bg-[#22221F] sm:min-h-[820px] md:min-h-[min(94svh,960px)] md:items-end">
+        <img src={heroImage} alt="Maison Évrand black tailored blazer in a European stone courtyard" fetchPriority="high" decoding="async" className="relative z-0 block h-auto max-h-[52svh] w-full object-contain object-top md:absolute md:inset-0 md:h-full md:max-h-none md:object-cover md:object-center" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#22221F]/70 via-[#22221F]/35 to-[#22221F]/15 md:from-[#22221F]/65 md:via-[#22221F]/25 md:to-[#22221F]/10" />
         <div className="relative z-10 mx-auto w-full max-w-[1600px] px-5 pb-14 pt-28 text-[#F3EFE7] sm:px-8 sm:pb-20 sm:pt-36 md:px-16 md:pb-28 md:pt-44">
           <p className="mb-5 max-w-full text-[8px] tracking-[0.25em] text-[#F3EFE7]/85 sm:mb-6 sm:text-[9px] sm:tracking-[0.34em]">MAISON ÉVRAND&nbsp; / &nbsp;THE ART OF DRESSING WELL</p>
