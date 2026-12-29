@@ -22,7 +22,7 @@ export async function onRequestPost({request,env}){
  const idempotencyKey=clean(request.headers.get("Idempotency-Key"),80);
  if(!/^[A-Za-z0-9_-]{20,80}$/.test(idempotencyKey))return json({error:"Refresh checkout and try again. A secure checkout reference is missing."},400);
  const customer={name:clean(body?.customer?.name,100),email:clean(body?.customer?.email,254).toLowerCase(),phone:clean(body?.customer?.phone,30),address1:clean(body?.customer?.address1,150),address2:clean(body?.customer?.address2,150),city:clean(body?.customer?.city,100),region:clean(body?.customer?.region,100),postal:clean(body?.customer?.postal,30),country:clean(body?.customer?.country,2).toUpperCase()};
- if(customer.name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)||!/^[+][1-9]\d{6,14}$/.test(customer.phone)||customer.address1.length<3||customer.city.length<2||customer.postal.length<2||!COUNTRIES.has(customer.country))return json({error:"Enter a valid name, email, phone number and complete delivery address in a supported country."},400);
+ if(customer.name.length<2||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)||!/^[+][1-9]\d{6,14}$/.test(customer.phone)||customer.address1.length<3||customer.city.length<2||customer.postal.length<2||!/^[A-Z]{2}$/.test(customer.country))return json({error:"Enter a valid name, email, phone number and complete delivery address in a supported country."},400);
  if(!Array.isArray(body.items)||body.items.length<1||body.items.length>10)return json({error:"Your shopping bag is empty or contains too many items."},400);
  const items=[];let subtotal=0,shipping=0;
  for(const line of body.items){
