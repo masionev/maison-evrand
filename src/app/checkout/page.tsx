@@ -8,12 +8,6 @@ import { PHONE_COUNTRIES } from "@/lib/phone-countries";
 
 const BAG_KEY = "maison-evrand-enquiry-bag";
 const COLOURS = ["Black", "Midnight Navy", "Charcoal"];
-const COUNTRIES = [
-  ["US","United States"],["GB","United Kingdom"],["CH","Switzerland"],["NO","Norway"],["IS","Iceland"],["AT","Austria"],["BE","Belgium"],["BG","Bulgaria"],
-  ["HR","Croatia"],["CY","Cyprus"],["CZ","Czechia"],["DK","Denmark"],["EE","Estonia"],["FI","Finland"],["FR","France"],["DE","Germany"],
-  ["GR","Greece"],["HU","Hungary"],["IE","Ireland"],["IT","Italy"],["LV","Latvia"],["LT","Lithuania"],["LU","Luxembourg"],["MT","Malta"],
-  ["NL","Netherlands"],["PL","Poland"],["PT","Portugal"],["RO","Romania"],["SK","Slovakia"],["SI","Slovenia"],["ES","Spain"],["SE","Sweden"],
-] as const;
 type Customer={name:string;email:string;phone:string;address1:string;address2:string;city:string;region:string;postal:string;country:string};
 const initialCustomer:Customer={name:"",email:"",phone:"",address1:"",address2:"",city:"",region:"",postal:"",country:"US"};
 const formatUSD=(amount:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(amount);
@@ -61,11 +55,23 @@ export default function CheckoutPage(){
  const [lines,setLines]=useState<CartLine[]>([]),[ready,setReady]=useState(false),[customer,setCustomer]=useState<Customer>(initialCustomer),[phoneCountry,setPhoneCountry]=useState("US");
  const [error,setError]=useState(""),[submitting,setSubmitting]=useState(false),[paymentMessage,setPaymentMessage]=useState(""),[paidReference,setPaidReference]=useState("");
  const [requestKey,setRequestKey]=useState("");
+ const [shippingCountries,setShippingCountries]=useState<Array<{code:string;name:string}>>([]);
+ const [shippingCountriesLoading,setShippingCountriesLoading]=useState(false);
  const [shippingQuote,setShippingQuote]=useState<{available:boolean;product_subtotal?:number;shipping?:number;total?:number;error?:string}|null>(null);
  const [quoteLoading,setQuoteLoading]=useState(false),[quoteAttempt,setQuoteAttempt]=useState(0);
  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem(BAG_KEY)||"[]"),clean=normaliseBag(saved);setLines(clean);if(JSON.stringify(saved)!==JSON.stringify(clean))localStorage.setItem(BAG_KEY,JSON.stringify(clean));}catch{setLines([])}setReady(true);void loadRazorpay();},[]);
  const enriched=useMemo(()=>lines.map(line=>({...line,product:products.find(p=>p.id===line.productId)})).filter(line=>line.product),[lines]);
  const subtotal=enriched.reduce((sum,line)=>sum+(line.product?.price||0)*line.quantity,0);
+ useEffect(()=>{
+  if(!ready||!enriched.length){setShippingCountries([]);setShippingCountriesLoading(false);return;}
+  let active=true;setShippingCountriesLoading(true);
+  fetch("/api/quote-checkout",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},cache:"no-store",body:JSON.stringify({listCountries:true,items:enriched.map(line=>({productId:line.productId,size:line.size,colour:line.colour,quantity:line.quantity}))})})
+   .then(async response=>{const data=await response.json();if(!response.ok||!Array.isArray(data.countries))throw new Error(data.error||"Verified delivery destinations could not be loaded.");return data.countries as Array<{code:string;name:string}>;})
+   .then(countries=>{if(!active)return;setShippingCountries(countries);setCustomer(current=>countries.some(country=>country.code===current.country)?current:{...current,country:countries[0]?.code||""});})
+   .catch(()=>{if(active)setShippingCountries([]);})
+   .finally(()=>{if(active)setShippingCountriesLoading(false);});
+  return()=>{active=false;};
+ },[ready,enriched]);
  const paymentDisabledReason=paidReference?"Payment is already confirmed.":submitting?"Preparing your secure payment…":quoteLoading?"Checking verified shipping for your selected items…":!shippingQuote?.available?(shippingQuote?.error||"Shipping has not yet been verified for this exact selection and destination."):"";
  useEffect(()=>{
   if(!ready||!enriched.length){setShippingQuote(null);return;}
@@ -107,7 +113,7 @@ export default function CheckoutPage(){
      <div className="sm:col-span-2"><label className="block text-[11px] tracking-[0.1em] sm:text-xs sm:tracking-[0.12em]">PHONE NUMBER</label><div className="mt-2 grid grid-cols-[minmax(118px,0.8fr)_minmax(0,2fr)] gap-3"><select aria-label="Phone country calling code" value={phoneCountry} onChange={e=>setPhoneCountry(e.target.value)} className="min-h-12 min-w-0 border-b border-[#C4AD89] bg-transparent px-1 py-3 text-sm normal-case tracking-normal outline-none">{PHONE_COUNTRIES.map(([code,name,dial])=><option key={code} value={code}>{name} ({dial})</option>)}</select><input required type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} value={customer.phone} onChange={e=>update("phone",e.target.value.replace(/[^0-9\s()-]/g,""))} placeholder="Phone number" aria-label="Phone number without country code" className="min-h-12 min-w-0 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></div><p className="mt-2 text-[11px] text-[#22221F]/55">Your saved contact number will include {selectedPhoneCountry[2]}. Select your country code first.</p></div>
     </div></section>
     <section id="shipping-verification" className="scroll-mt-24 border-t border-[#C4AD89] pt-7"><h2 className="font-serif text-2xl">Delivery destination</h2><div className="mt-5 grid gap-5 sm:grid-cols-2">
-     <label className="text-[11px] tracking-[0.1em] sm:col-span-2 sm:text-xs sm:tracking-[0.12em]">COUNTRY<select required autoComplete="country" value={customer.country} onChange={e=>update("country",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none">{COUNTRIES.map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label>
+     <label className="text-[11px] tracking-[0.1em] sm:col-span-2 sm:text-xs sm:tracking-[0.12em]">COUNTRY<select required autoComplete="country" value={customer.country} onChange={e=>update("country",e.target.value)} disabled={shippingCountriesLoading||!shippingCountries.length} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none">{shippingCountries.map(country=><option key={country.code} value={country.code}>{country.name}</option>)}</select>{shippingCountriesLoading&&<p className="mt-2 text-xs text-[#22221F]/60">Loading verified delivery destinations…</p>}{!shippingCountriesLoading&&!shippingCountries.length&&<p className="mt-2 text-xs text-[#8B3A2B]">No verified delivery destination is available for the items in your bag yet. Please contact support.</p>}</label>
      <label className="text-[11px] tracking-[0.1em] sm:col-span-2 sm:text-xs sm:tracking-[0.12em]">ADDRESS LINE 1<input required autoComplete="address-line1" maxLength={150} value={customer.address1} onChange={e=>update("address1",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
      <label className="text-[11px] tracking-[0.1em] sm:col-span-2 sm:text-xs sm:tracking-[0.12em]">ADDRESS LINE 2 (OPTIONAL)<input autoComplete="address-line2" maxLength={150} value={customer.address2} onChange={e=>update("address2",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
      <label className="text-[11px] tracking-[0.1em] sm:text-xs sm:tracking-[0.12em]">CITY<input required autoComplete="address-level2" maxLength={100} value={customer.city} onChange={e=>update("city",e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm normal-case tracking-normal outline-none"/></label>
