@@ -16,8 +16,9 @@ export async function onRequestPost({request,env}) {
   if(raw.length>8000) return json({error:"Quote request is too large."},413);
   let body;
   try { body=JSON.parse(raw); } catch { return json({error:"Please check your delivery details."},400); }
+  const listCountries=body?.listCountries===true;
   const country=clean(body?.country,2).toUpperCase();
-  if(!COUNTRIES.has(country)) return json({error:"This delivery country is not currently supported."},400);
+  if(!listCountries&&!/^[A-Z]{2}$/.test(country)) return json({error:"This delivery country is not currently supported."},400);
   if(!Array.isArray(body.items)||body.items.length<1||body.items.length>10) return json({error:"Your shopping bag is empty or contains too many items."},400);
 
   const items=[];
@@ -35,6 +36,23 @@ export async function onRequestPost({request,env}) {
   if(!Number.isSafeInteger(subtotal)||subtotal<=0||subtotal>2000000) return json({error:"The product subtotal is outside the permitted range."},400);
 
   try {
+    if(listCountries) {
+      const available=await env.DB.prepare("SELECT DISTINCT country_code FROM checkout_shipping_rates WHERE active=1 AND verified_at IS NOT NULL AND shipping_minor>0 ORDER BY country_code").all();
+      const countries=[];
+      const displayNames=new Intl.DisplayNames(["en"],{type:"region"});
+      for(const candidate of (available.results||[])) {
+        const code=clean(candidate.country_code,2).toUpperCase();
+        if(!/^[A-Z]{2}$/.test(code)) continue;
+        let complete=true;
+        for(const item of items) {
+          const rate=await env.DB.prepare("SELECT 1 AS available FROM checkout_shipping_rates WHERE country_code=? AND product_id=? AND size=? AND active=1 AND verified_at IS NOT NULL AND shipping_minor>0")
+            .bind(code,item.productId,item.size).first();
+          if(!rate){complete=false;break;}
+        }
+        if(complete) countries.push({code,name:displayNames.of(code)||code});
+      }
+      return json({countries});
+    }
     for(const item of items) {
       const rate=await env.DB.prepare("SELECT shipping_minor, verified_at FROM checkout_shipping_rates WHERE country_code=? AND product_id=? AND size=? AND active=1 AND verified_at IS NOT NULL")
         .bind(country,item.productId,item.size).first();
