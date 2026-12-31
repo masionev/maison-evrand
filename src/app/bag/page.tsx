@@ -112,7 +112,7 @@ export default function BagPage() {
             <aside className="h-fit border border-[#C4AD89] p-6">
               <h2 className="font-serif text-2xl">Order summary</h2>
               <div className="mt-6 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Items ({enriched.reduce((sum, line) => sum + line.quantity, 0)})</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{formatPrice(subtotal)}</span></div>
-              <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 border-t border-[#C4AD89]/60 pt-4 font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{money(subtotal)}</span></div>
+              <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 border-t border-[#C4AD89]/60 pt-4 font-serif text-xl"><span>Items subtotal (excl. tax)</span><span className="whitespace-nowrap text-right font-sans text-sm font-semibold tabular-nums">{formatPrice(subtotal)}</span></div>
               <div className="mt-4 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Shipping</span><span className="text-right">To be confirmed</span></div>
               <div className="mt-2 grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 text-sm"><span>Taxes & duties</span><span className="text-right">Excluded; if applicable</span></div>
               {currencyReady && currency !== "USD" && <p className="mt-3 text-[10px] tracking-[0.06em] text-[#22221F]/55">Prices are approximate local-currency conversions. Final payment is in USD.</p>}
