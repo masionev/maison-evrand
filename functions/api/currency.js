@@ -1,9 +1,12 @@
-const EUR_COUNTRIES=new Set(["AT","BE","BG","HR","CY","CZ","DE","DK","EE","ES","FI","FR","GR","HU","IE","IT","LT","LU","LV","MT","NL","PL","PT","RO","SE","SI","SK"]);
-const CURRENCY_BY_COUNTRY={US:"USD",GB:"GBP",CH:"CHF",NO:"NOK",IS:"ISK"};
-const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=900"}});
+const COUNTRY_CURRENCY={
+  US:"USD",GB:"GBP",CH:"CHF",NO:"NOK",IS:"ISK",
+  AT:"EUR",BE:"EUR",BG:"EUR",HR:"EUR",CY:"EUR",EE:"EUR",FI:"EUR",FR:"EUR",DE:"EUR",GR:"EUR",IE:"EUR",IT:"EUR",LV:"EUR",LT:"EUR",LU:"EUR",MT:"EUR",NL:"EUR",PT:"EUR",SK:"EUR",SI:"EUR",ES:"EUR",
+  CZ:"CZK",DK:"DKK",HU:"HUF",PL:"PLN",RO:"RON",SE:"SEK"
+};
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"private, no-store"}});
 export async function onRequestGet({request}) {
   const country=String(request.cf?.country||"US").toUpperCase();
-  const currency=EUR_COUNTRIES.has(country)?"EUR":(CURRENCY_BY_COUNTRY[country]||"USD");
+  const currency=COUNTRY_CURRENCY[country]||"USD";
   try {
     const response=await fetch("https://open.er-api.com/v6/latest/USD",{cf:{cacheTtl:21600,cacheEverything:true}});
     if(!response.ok) throw new Error("Exchange-rate service unavailable");
