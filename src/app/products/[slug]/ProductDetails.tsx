@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Product, PRODUCT_COLOURS, ProductColour } from "@/lib/store";
 import StoreHeader from "@/components/StoreHeader";
+import { useCurrency } from "@/components/CurrencyProvider";
 import SizeGuide from "./SizeGuide";
 
 const SUPPORT_EMAIL = "maison.evrand.support@gmail.com";
@@ -13,6 +14,7 @@ const BAG_KEY = "maison-evrand-enquiry-bag";
 const COLOUR_SWATCHES: Record<ProductColour, string> = { "Black": "#171717", "Midnight Navy": "#18243A", "Charcoal": "#454545" };
 
 export default function ProductDetails({ product }: { product: Product }) {
+  const { formatPrice, currency, ready } = useCurrency();
   const [size, setSize] = useState("");
   const [reviews, setReviews] = useState<Array<{ id: string; reviewer_name: string; rating: number; review_title: string | null; comment: string; verified_purchase: number; created_at: string }>>([]);
   const [reviewMessage, setReviewMessage] = useState("");
@@ -32,7 +34,7 @@ export default function ProductDetails({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [sizeError, setSizeError] = useState("");
-  const displayPrice = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(product.price);
+  const displayPrice = formatPrice(product.price);
 
   const addToBag = () => {
     if (!size) { setSizeError("Please select a size before adding this piece to your bag."); return; }
@@ -63,7 +65,7 @@ export default function ProductDetails({ product }: { product: Product }) {
         <motion.section initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65, delay: 0.1 }} className="flex flex-col justify-center">
           <p className="text-[9px] tracking-[0.26em] text-[#C4AD89]">{product.category}</p>
           <h1 className="mt-5 font-serif text-5xl leading-[1.02] md:text-6xl">{product.name}</h1>
-          <p className="mt-5 font-serif text-2xl tracking-wide lining-nums tabular-nums">{displayPrice}</p>
+          <p className="mt-5 font-serif text-2xl tracking-wide lining-nums tabular-nums">{displayPrice}</p>{ready && currency !== "USD" && <p className="mt-1 text-[10px] tracking-[0.08em] text-[#22221F]/55">Approximate local price · payment in USD</p>}
           <p className="mt-7 max-w-lg text-sm leading-8 text-[#22221F]/70">{product.description}</p>
           <div className="mt-8 grid gap-6 border-y border-[#C4AD89] py-6">
             <div><label htmlFor="preferred-size" className="text-[9px] tracking-[0.18em]">SELECT SIZE</label><select id="preferred-size" value={size} onChange={e => { setSize(e.target.value); setSizeError(""); }} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm outline-none"><option value="">Choose a size</option>{product.sizes.map(option => <option key={option} value={option}>{option}</option>)}</select><p className="mt-2 text-[10px] tracking-[0.12em] text-[#22221F]/60">AVAILABLE SIZE RANGE: {product.sizes[0]}–{product.sizes[product.sizes.length - 1]}</p><SizeGuide kind={product.id === "blazer-001" ? "blazer" : product.id === "suit-001" ? "suit" : "trouser"} />{sizeError && <p role="alert" className="mt-2 text-xs text-red-800">{sizeError}</p>}</div>
