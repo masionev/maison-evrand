@@ -61,6 +61,21 @@ function csvCell(value: unknown): string {
   return '"' + text.replace(/"/g, '""') + '"';
 }
 
+const dryRunOrder: Order = {
+  order_id: "ME-DRY-RUN-001", customer_name: "Preview Test Customer", customer_email: "test@example.invalid",
+  customer_phone: "+1 000 000 0000", address_line1: "100 TEST STREET", address_line2: null,
+  city: "New York", state_region: "NY", postal_code: "10001", country_code: "US",
+  amount_minor: 0, currency: "USD",
+  items_json: JSON.stringify([
+    { productId: "blazer-001", name: "European Blazer", size: "M", colour: "Black", quantity: 1 },
+    { productId: "trouser-001", name: "Signature Tailored Trousers", size: "M", colour: "Black", quantity: 1 },
+    { productId: "suit-001", name: "Signature Tailored Suit", size: "M", colour: "Navy", quantity: 1 },
+  ]),
+  payment_status: "SIMULATION ONLY", fulfilment_status: "not submitted",
+  tracking_number: null, tracking_url: null, confirmation_email_status: "not sent",
+  shipping_email_status: "not sent", created_at: "SIMULATION ONLY",
+};
+
 export default function AdminOrdersPage() {
   const [secret, setSecret] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
@@ -69,6 +84,7 @@ export default function AdminOrdersPage() {
   const [busy, setBusy] = useState("");
   const [tracking, setTracking] = useState<Record<string, { number: string; url: string }>>({});
   const [loaded, setLoaded] = useState(false);
+  const [showDryRun, setShowDryRun] = useState(false);
 
   const paidOrders = orders.filter(order => order.payment_status === "paid" || order.payment_status === "partially_refunded");
   const unpaidOrders = orders.filter(order => order.payment_status === "created" || order.payment_status === "failed");
@@ -161,6 +177,30 @@ export default function AdminOrdersPage() {
         </label>
         <button onClick={loadOrders} disabled={busy !== ""} className="mt-5 bg-[#22221F] px-6 py-3 text-[10px] tracking-[0.15em] text-[#F3EFE7] disabled:opacity-50">{busy === "load" ? "LOADING…" : "LOAD ORDERS"}</button>
       </div>
+      <section className="mt-8 max-w-6xl border border-[#C4AD89] p-5 md:p-7">
+        <p className="text-[9px] tracking-[0.2em] text-[#9B805B]">SAFE TEST / NO DATABASE WRITE</p>
+        <h2 className="mt-2 font-serif text-2xl">Fulfilment dry run.</h2>
+        <p className="mt-2 text-sm leading-6 text-[#22221F]/70">This local-only simulation checks the product-to-supplier mapping and address display. It is not a customer order, is never saved to D1, does not appear in the paid queue, and cannot contact Yoycol, PeaPrint, Razorpay, or customers.</p>
+        <button type="button" onClick={() => setShowDryRun(value => !value)} className="mt-5 bg-[#22221F] px-5 py-3 text-[9px] tracking-[0.15em] text-[#F3EFE7]">{showDryRun ? "HIDE DRY RUN" : "RUN SAFE DRY RUN"}</button>
+        {showDryRun && <div className="mt-5 border border-[#C4AD89]/70 bg-white/40 p-4">
+          <div className="flex flex-wrap justify-between gap-2">
+            <div><p className="font-serif text-lg">{dryRunOrder.order_id}</p><p className="mt-1 text-xs">{dryRunOrder.customer_name} · {dryRunOrder.country_code}</p></div>
+            <p className="text-[10px] font-semibold tracking-wider">SIMULATED — NOT PAID</p>
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <div><p className="text-[9px] tracking-[0.15em] text-[#9B805B]">TEST DELIVERY ADDRESS</p><p className="mt-2 whitespace-pre-line text-xs leading-5">{addressText(dryRunOrder)}</p></div>
+            <div className="space-y-3">
+              {supplierLines(parseItems(dryRunOrder.items_json)).map((line, index) => <div key={line.supplier + index} className="border border-[#C4AD89]/70 p-3">
+                <p className="text-[9px] font-semibold tracking-[0.12em]">{line.supplier.toUpperCase()}</p>
+                <p className="mt-1 text-xs">{line.description}</p>
+                <p className="mt-1 text-xs">{line.item.size} · {line.item.colour} · Qty {line.item.quantity}</p>
+                <p className="mt-2 text-[9px] uppercase tracking-wider text-[#9B805B]">Mapping only — not submitted</p>
+              </div>)}
+            </div>
+          </div>
+          <p className="mt-4 border-t border-[#C4AD89]/70 pt-3 text-xs font-semibold">Expected result: 1 Yoycol blazer line + 1 PeaPrint trouser line + 1 Yoycol suit-jacket line + 1 PeaPrint suit-trouser line. No external action performed.</p>
+        </div>}
+      </section>
       {error && <p role="alert" className="mt-5 border border-red-800/30 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
       {notice && <p role="status" className="mt-5 border border-[#C4AD89] p-4 text-sm">{notice}</p>}
 
