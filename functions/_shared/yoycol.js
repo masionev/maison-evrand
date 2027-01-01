@@ -17,6 +17,13 @@ export function yoycolConfigured(env) {
   return Boolean(env?.YOYCOL_ACCESS_KEY && env?.YOYCOL_SECRET_KEY);
 }
 
+// Explicit opt-in gate for real POST /api/2025/open/v4/orders submissions.
+// Remains disabled unless the operator sets YOYCOL_ORDER_SUBMIT_ENABLED="true"
+// in the target Cloudflare Pages environment.
+export function yoycolOrderSubmitEnabled(env) {
+  return env?.YOYCOL_ORDER_SUBMIT_ENABLED === "true";
+}
+
 function randomNonce(length = 32) {
   const bytes = new Uint8Array(length);
   crypto.getRandomValues(bytes);
@@ -86,11 +93,14 @@ async function signRequest(env, { method, path, query }) {
 }
 
 // Performs one signed Yoycol API request. `path` is the documented API
-// path (for example "/api/2025/open/v4/shipping/levels") and `query` is
-// an optional object of query parameters. Returns the HTTP status and
-// the parsed JSON body (or null when the body is not JSON). Throws only
-// on network failure or timeout; callers decide how to report it.
-export async function yoycolRequest(env, { method = "GET", path, query }) {
+// path (for example "/api/2025/open/v4/shipping/levels"), `query` is
+// an optional object of query parameters, and `body` is an optional JSON
+// payload for POST/PUT requests. Per Yoycol Open API v4 documentation,
+// the request body is NOT included in the HMAC-SHA256 signatureData.
+// Returns the HTTP status and the parsed JSON body (or null when the body
+// is not JSON). Throws only on network failure or timeout; callers decide
+// how to report it.
+export async function yoycolRequest(env, { method = "GET", path, query, body }) {
   if (!yoycolConfigured(env)) {
     throw new Error("Yoycol credentials are not configured.");
   }
@@ -98,15 +108,22 @@ export async function yoycolRequest(env, { method = "GET", path, query }) {
   const headers = await signRequest(env, { method, path, query });
   const queryString = new URLSearchParams(query || {}).toString();
   const url = YOYCOL_BASE_URL + path + (queryString ? `?${queryString}` : "");
-
-  const response = await fetch(url, {
+  const requestHeaders = { ...headers, Accept: "application/json" };
+  const fetchOptions = {
     method,
-    headers: { ...headers, Accept: "application/json" },
+    headers: requestHeaders,
     signal: AbortSignal.timeout(15000),
-  });
+  };
 
-  const body = await response.json().catch(() => null);
-  return { httpStatus: response.status, body };
+  if (body !== undefined) {
+    requestHeaders["Content-Type"] = "application/json";
+    fetchOptions.body = JSON.stringify(body);
+  }
+
+  const response = await fetch(url, fetchOptions);
+
+  const responseBody = await response.json().catch(() => null);
+  return { httpStatus: response.status, body: responseBody };
 }
 
 // Authentication test using the documented read-only endpoint

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import StoreHeader from "@/components/StoreHeader";
+import YoycolOrderReview from "./YoycolOrderReview";
+import { orderHasYoycolItems } from "./yoycol-review";
 
 type Order = {
   order_id: string; customer_name: string; customer_email: string; customer_phone: string;
@@ -85,6 +87,7 @@ export default function AdminOrdersPage() {
   const [tracking, setTracking] = useState<Record<string, { number: string; url: string }>>({});
   const [loaded, setLoaded] = useState(false);
   const [showDryRun, setShowDryRun] = useState(false);
+  const [reviewOrder, setReviewOrder] = useState<{ order: Order; testMode: boolean } | null>(null);
 
   const paidOrders = orders.filter(order => order.payment_status === "paid" || order.payment_status === "partially_refunded");
   const unpaidOrders = orders.filter(order => order.payment_status === "created" || order.payment_status === "failed");
@@ -181,7 +184,10 @@ export default function AdminOrdersPage() {
         <p className="text-[9px] tracking-[0.2em] text-[#9B805B]">SAFE TEST / NO DATABASE WRITE</p>
         <h2 className="mt-2 font-serif text-2xl">Fulfilment dry run.</h2>
         <p className="mt-2 text-sm leading-6 text-[#22221F]/70">This local-only simulation checks the product-to-supplier mapping and address display. It is not a customer order, is never saved to D1, does not appear in the paid queue, and cannot contact Yoycol, PeaPrint, Razorpay, or customers.</p>
-        <button type="button" onClick={() => setShowDryRun(value => !value)} className="mt-5 bg-[#22221F] px-5 py-3 text-[9px] tracking-[0.15em] text-[#F3EFE7]">{showDryRun ? "HIDE DRY RUN" : "RUN SAFE DRY RUN"}</button>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button type="button" onClick={() => setShowDryRun(value => !value)} className="bg-[#22221F] px-5 py-3 text-[9px] tracking-[0.15em] text-[#F3EFE7]">{showDryRun ? "HIDE DRY RUN" : "RUN SAFE DRY RUN"}</button>
+          <button type="button" onClick={() => setReviewOrder({ order: dryRunOrder, testMode: true })} className="border border-[#22221F] px-5 py-3 text-[9px] tracking-[0.15em]">REVIEW YOYCOL DRY RUN</button>
+        </div>
         {showDryRun && <div className="mt-5 border border-[#C4AD89]/70 bg-white/40 p-4">
           <div className="flex flex-wrap justify-between gap-2">
             <div><p className="font-serif text-lg">{dryRunOrder.order_id}</p><p className="mt-1 text-xs">{dryRunOrder.customer_name} · {dryRunOrder.country_code}</p></div>
@@ -204,6 +210,16 @@ export default function AdminOrdersPage() {
       {error && <p role="alert" className="mt-5 border border-red-800/30 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
       {notice && <p role="status" className="mt-5 border border-[#C4AD89] p-4 text-sm">{notice}</p>}
 
+      {reviewOrder && (
+        <YoycolOrderReview
+          key={reviewOrder.order.order_id + ":" + String(reviewOrder.testMode)}
+          order={reviewOrder.order}
+          secret={secret}
+          initialTestMode={reviewOrder.testMode}
+          onClose={() => setReviewOrder(null)}
+        />
+      )}
+
       {loaded && <section className="mt-10 border border-[#C4AD89] p-5 md:p-7">
         <p className="text-[9px] tracking-[0.2em] text-[#9B805B]">SUPPLIER HANDOFF / PREVIEW</p>
         <h2 className="mt-2 font-serif text-3xl">Fulfilment queue.</h2>
@@ -219,7 +235,22 @@ export default function AdminOrdersPage() {
             return <article key={order.order_id} className="border border-[#C4AD89]/70 p-4">
               <div className="flex flex-wrap justify-between gap-2">
                 <div><p className="font-serif text-lg">{order.order_id}</p><p className="mt-1 text-xs">{order.customer_name} · {order.country_code}</p></div>
-                <p className="text-xs uppercase tracking-wider">{order.payment_status}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs uppercase tracking-wider">{order.payment_status}</p>
+                  {orderHasYoycolItems(order) ? (
+                    <button
+                      type="button"
+                      onClick={() => setReviewOrder({ order, testMode: true })}
+                      className="bg-[#22221F] px-3 py-2 text-[9px] tracking-[0.12em] text-[#F3EFE7]"
+                    >
+                      PREPARE YOYCOL ORDER
+                    </button>
+                  ) : (
+                    <span className="border border-[#C4AD89] px-2.5 py-1 text-[9px] tracking-[0.1em] text-[#9B805B]">
+                      PEAPRINT ONLY
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 <div className="bg-white/50 p-3">
