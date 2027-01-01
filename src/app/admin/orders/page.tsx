@@ -8,7 +8,7 @@ type Order = {
   address_line1: string; address_line2: string | null; city: string; state_region: string | null;
   postal_code: string; country_code: string; amount_minor: number; currency: string;
   items_json: string; payment_status: string; fulfilment_status: string;
-  tracking_number: string | null; tracking_url: string | null;
+  tracking_number: string | null; tracking_url: string | null; razorpay_payment_id?: string | null;
   confirmation_email_status: string; shipping_email_status: string; created_at: string;
 };
 type Item = { productId?: string; name: string; size: string; colour: string; quantity: number };
@@ -71,6 +71,7 @@ export default function AdminOrdersPage() {
   const [loaded, setLoaded] = useState(false);
 
   const paidOrders = orders.filter(order => order.payment_status === "paid" || order.payment_status === "partially_refunded");
+  const unpaidOrders = orders.filter(order => order.payment_status === "created" || order.payment_status === "failed");
   const peaPrintRows = paidOrders.flatMap(order => supplierLines(parseItems(order.items_json))
     .filter(line => line.supplier === "PeaPrint")
     .map(line => ({ order, line })));
@@ -112,6 +113,25 @@ export default function AdminOrdersPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load orders."); }
     finally { setBusy(""); }
   }
+  async function deleteUnpaidOrder(order: Order) {
+    if (order.payment_status !== "created" && order.payment_status !== "failed") return;
+    if (order.razorpay_payment_id) { setError("This order has a recorded payment and cannot be deleted here."); return; }
+    if (!window.confirm("Delete this unpaid test order " + order.order_id + "? This permanently removes its order record from this environment.")) return;
+    setBusy("delete-" + order.order_id); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/admin/orders", {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + secret, "Content-Type": "application/json" },
+        body: JSON.stringify({ order_id: order.order_id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not delete this order.");
+      setOrders(current => current.filter(item => item.order_id !== order.order_id));
+      setNotice("Unpaid test order deleted from this Preview environment.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not delete this order."); }
+    finally { setBusy(""); }
+  }
+
   async function saveTracking(order: Order) {
     const values = tracking[order.order_id] || { number: order.tracking_number || "", url: order.tracking_url || "" };
     if (!values.number.trim() || !values.url.trim()) { setError("Enter both the carrier tracking number and secure tracking URL."); return; }
@@ -181,6 +201,17 @@ export default function AdminOrdersPage() {
         </div>
       </section>}
 
+      {loaded && unpaidOrders.length > 0 && <section className="mt-8 border border-[#C4AD89] p-5 md:p-7">
+        <p className="text-[9px] tracking-[0.2em] text-[#9B805B]">NOT PAID / TEST ORDERS</p>
+        <h2 className="mt-2 font-serif text-2xl">Pending orders.</h2>
+        <p className="mt-2 text-sm leading-6 text-[#22221F]/70">These orders have not been confirmed as paid and are excluded from supplier fulfilment. Delete only orders you recognise as tests. Paid orders and orders with a payment reference cannot be deleted here.</p>
+        <div className="mt-5 space-y-3">
+          {unpaidOrders.map(order => <div key={order.order_id} className="flex flex-wrap items-center justify-between gap-3 border border-[#C4AD89]/70 bg-white/40 p-4">
+            <div><p className="text-xs font-semibold">{order.order_id}</p><p className="mt-1 text-xs">{order.customer_name} · {order.customer_email} · {order.country_code}</p><p className="mt-1 text-[10px] uppercase tracking-wider">{order.payment_status} · {money(order.amount_minor, order.currency)}</p></div>
+            <button onClick={() => deleteUnpaidOrder(order)} disabled={busy !== "" || Boolean(order.razorpay_payment_id)} className="border border-red-800/50 px-4 py-2 text-[9px] tracking-[0.12em] text-red-900 disabled:opacity-40">{busy === "delete-" + order.order_id ? "DELETING…" : "DELETE TEST ORDER"}</button>
+          </div>)}
+        </div>
+      </section>}
       {loaded && orders.length === 0 && <p className="mt-8 text-sm">No recorded orders were returned.</p>}
       <div className="mt-8 space-y-6">
         {orders.map(order => {
