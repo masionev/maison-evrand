@@ -26,6 +26,24 @@ export async function onRequestGet({ request, env }) {
     return json({ orders: result.results || [] });
   } catch { return json({ error: "Order records are unavailable. Confirm the latest D1 migration has been applied." }, 503); }
 }
+
+export async function onRequestDelete({ request, env }) {
+  if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
+  if (typeof body?.order_id !== "string" || body.order_id.length > 100) return json({ error: "Invalid order reference." }, 400);
+  try {
+    const result = await env.DB.prepare(`DELETE FROM orders
+      WHERE order_id = ?
+      AND payment_status IN ('created', 'failed')
+      AND razorpay_payment_id IS NULL
+      AND refund_status = 'none'
+      AND fulfilment_status IN ('pending', 'cancelled')`).bind(body.order_id).run();
+    if (result.meta?.changes !== 1) return json({ error: "Order not found, already deleted, paid, refunded, or not eligible for deletion. No changes were made." }, 409);
+    return json({ ok: true });
+  } catch { return json({ error: "Order could not be deleted. No changes were confirmed." }, 503); }
+}
+
 export async function onRequestPatch({ request, env }) {
   if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
   let body;
