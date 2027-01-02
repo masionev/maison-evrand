@@ -19,7 +19,7 @@ export const products: Product[] = [
   {
     id: "blazer-001", slug: "the-european-blazer",
     name: "European Blazer", category: "THE BLAZER EDIT",
-    image: "/images/blazer-black.webp", colourImages: { "Black": "/images/blazer-black.webp", "Midnight Navy": "/images/Moody%20Navy%20Suit%20Portrait.png", "Charcoal": "/images/blazer-charcoal.webp" }, price: 119.99, currency: "USD",
+    image: "/images/blazer-black.webp", colourImages: { "Black": "/images/blazer-black.webp", "Midnight Navy": "/images/blazer-midnight-navy.webp", "Charcoal": "/images/blazer-charcoal.webp" }, price: 119.99, currency: "USD",
     description: "A versatile layer for a more considered wardrobe. Request exact fabric, fit guidance and current availability.",
     sizes: ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"]
   },
@@ -33,7 +33,7 @@ export const products: Product[] = [
   {
     id: "suit-001", slug: "signature-tailored-suit",
     name: "Signature Tailored Suit", category: "FORMAL TAILORING",
-    image: "/images/suit-black.webp", colourImages: { "Black": "/images/suit-black.webp", "Midnight Navy": "/images/Navy%20Suit%20in%20the%20Stone%20Courtyard.png", "Charcoal": "/images/suit-charcoal.webp" }, price: 179.99, currency: "USD",
+    image: "/images/suit-black.webp", colourImages: { "Black": "/images/suit-black.webp", "Midnight Navy": "/images/suit-midnight-navy.webp", "Charcoal": "/images/suit-charcoal.webp" }, price: 179.99, currency: "USD",
     description: "A considered silhouette for formal occasions. Request verified fabric details, measurements and current availability.",
     sizes: ["S", "M", "L", "XL", "2XL", "3XL", "4XL"]
   }
