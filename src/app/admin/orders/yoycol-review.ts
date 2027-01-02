@@ -220,15 +220,35 @@ export function createDefaultMappings(order: OrderRecord): Record<string, Yoycol
   for (const item of parseOrderItemsSafe(order.items_json)) {
     if (item.productId !== "blazer-001" && item.productId !== "suit-001") continue;
     const key = makeLineKey(item);
+    // Prefill only exact supplier variants already verified in the read-only
+    // Yoycol catalogue. These are White supplier-base variants; they do NOT
+    // prove that Maison Évrand artwork/colour designs are bound to the template.
+    const blazerSkuBySize: Record<string, string> = {
+      XS: "ADS-3MOCXZ17-00000-FFFFFF-XS",
+      S: "ADS-3MOCXZ17-00000-FFFFFF-S",
+      M: "ADS-3MOCXZ17-00000-FFFFFF-M",
+      L: "ADS-3MOCXZ17-00000-FFFFFF-L",
+      XL: "ADS-3MOCXZ17-00000-FFFFFF-XL",
+      "2XL": "ADS-3MOCXZ17-00000-FFFFFF-2XL",
+      "3XL": "ADS-3MOCXZ17-00000-FFFFFF-3XL",
+      "4XL": "ADS-3MOCXZ17-00000-FFFFFF-4XL",
+      "5XL": "ADS-3MOCXZ17-00000-FFFFFF-5XL",
+    };
+    const verifiedSku =
+      item.productId === "blazer-001"
+        ? blazerSkuBySize[item.size] || ""
+        : item.productId === "suit-001" && item.size === "M"
+          ? "ADS-3MOCJX30-00000-FFFFFF-M"
+          : "";
     mappings[key] = {
       lineKey: key,
       source: "productTemplate",
-      skuCode: "",
+      skuCode: verifiedSku,
       designCode: "",
       preboundVariantConfirmed: false,
       placementsJson: "[]",
-      variantLabel: "",
-      yoycolProductId: "",
+      variantLabel: verifiedSku ? `White supplier base / ${item.size} — design binding pending` : "",
+      yoycolProductId: item.productId === "blazer-001" ? "5368" : "",
     };
   }
   return mappings;
