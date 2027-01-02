@@ -6,7 +6,7 @@ const PRODUCTS = {
 };
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 function authorized(request,env){
-  const expected=env.ADMIN_API_SECRET||"",supplied=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/i,"");
+  const expected=env.ADMIN_API_SECRET||"",supplied=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/i,"");
   if(expected.length<32||supplied.length!==expected.length)return false;
   let diff=0;for(let i=0;i<expected.length;i++)diff|=expected.charCodeAt(i)^supplied.charCodeAt(i);
   return diff===0;
@@ -28,7 +28,7 @@ export async function onRequestPost({request,env}){
   const size=typeof body.size==="string"?body.size.trim().toUpperCase():"";
   const amount=Number(body.shipping_usd);
   const note=typeof body.verified_by==="string"?body.verified_by.trim().slice(0,160):"";
-  if(!COUNTRIES.has(country)||!PRODUCTS[product]?.has(size)||!Number.isFinite(amount)||!/^\\d+(?:\\.\\d{1,2})?$/.test(String(body.shipping_usd??""))||amount<=0||amount>10000||note.length<5)
+  if(!COUNTRIES.has(country)||!PRODUCTS[product]?.has(size)||!Number.isFinite(amount)||!/^\d+(?:\.\d{1,2})?$/.test(String(body.shipping_usd??""))||amount<=0||amount>10000||note.length<5)
     return json({error:"Enter a supported country, valid product and size, a positive USD shipping amount, and a supplier verification note (at least 5 characters)."},400);
   const minor=Math.round(amount*100);
   try{
