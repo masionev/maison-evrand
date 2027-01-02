@@ -978,6 +978,23 @@ export default function SupplierCentrePage() {
                     </span>
                   </div>
 
+                  {parsedQuotes && (
+                    <div
+                      role="status"
+                      className="border border-amber-900/40 bg-amber-50 p-4 text-sm text-amber-950"
+                    >
+                      <p className="text-xs font-semibold tracking-[0.14em]">
+                        RAW SUPPLIER REFERENCE — NOT A CUSTOMER SHIPPING RATE
+                      </p>
+                      <p className="mt-1 text-xs leading-6">
+                        This lookup does not take a delivery country, postcode, item quantity, or
+                        carrier selection. Treat every returned figure as an unconfirmed supplier
+                        reference only. It must not be used for checkout, customer quotes, landed-cost
+                        calculations, or automatic updates to Maison Évrand supplier records.
+                      </p>
+                    </div>
+                  )}
+
                   {parsedQuotes?.anyMissingCurrency && (
                     <div
                       role="status"
