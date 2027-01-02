@@ -612,6 +612,12 @@ export default function YoycolOrderReview({
                     </p>
                   )}
 
+                  {mapping?.skuCode && (
+                    <p className="mt-3 border-l-2 border-[#9B805B] bg-[#EFE6D4]/70 px-3 py-2 text-[11px] leading-5 text-[#51432F]">
+                      Prefilled from a previously verified Yoycol catalogue lookup. This is the White supplier-base variant only; it does not confirm that the Maison Évrand {item.colour} artwork is attached. The design code or actual pre-bound product-template setup must still be verified before any live supplier submission.
+                    </p>
+                  )}
+
                   {mapping && (
                     <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
                       <label className="text-[10px] tracking-[0.12em]">
