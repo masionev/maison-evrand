@@ -89,7 +89,7 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-2 gap-8 border-b border-[#F3EFE7]/15 py-8 text-[9px] tracking-[0.14em] text-[#F3EFE7]/55 md:grid-cols-4">
             <div className="space-y-3"><p className="text-[#F3EFE7]">EXPLORE</p><Link className="block hover:text-[#F3EFE7]" href="#collection">The collection</Link><Link className="block hover:text-[#F3EFE7]" href="#house">The house</Link></div>
-            <div className="space-y-3"><p className="text-[#F3EFE7]">CUSTOMER CARE</p><Link className="block hover:text-[#F3EFE7]" href="/policies/shipping">Shipping</Link><Link className="block hover:text-[#F3EFE7]" href="/policies/returns">Returns</Link></div>
+            <div className="space-y-3"><p className="text-[#F3EFE7]">CUSTOMER CARE</p><Link className="block hover:text-[#F3EFE7]" href="/policies/shipping">Shipping</Link><Link className="block hover:text-[#F3EFE7]" href="/policies/returns">Returns</Link><Link className="block hover:text-[#F3EFE7]" href="/policies/cancellation">Cancellations</Link></div>
             <div className="space-y-3"><p className="text-[#F3EFE7]">INFORMATION</p><Link className="block hover:text-[#F3EFE7]" href="/policies/privacy">Privacy</Link><Link className="block hover:text-[#F3EFE7]" href="/policies/terms">Terms</Link></div>
             <div className="space-y-3"><p className="text-[#F3EFE7]">ENQUIRIES</p><a className="block break-all hover:text-[#F3EFE7]" href="mailto:maison.evrand@gmail.com">maison.evrand@gmail.com</a><a className="block break-all hover:text-[#F3EFE7]" href="mailto:maison.evrand.support@gmail.com">maison.evrand.support@gmail.com</a></div>
           </div>
