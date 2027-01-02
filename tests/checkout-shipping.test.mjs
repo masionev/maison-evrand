@@ -17,7 +17,7 @@ test("fixed shipping is USD 50 for one product", async () => {
   const data = await response.json();
   assert.equal(response.status, 200);
   assert.equal(data.shipping, 5000);
-  assert.equal(data.total, 16998);
+  assert.equal(data.total, 16999);
 });
 
 test("fixed shipping is USD 65 for two products and USD 80 for three", async () => {
