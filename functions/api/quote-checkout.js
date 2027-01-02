@@ -11,7 +11,6 @@ const clean=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
 export async function onRequestPost({request,env}) {
   const origin=request.headers.get("Origin");
   if(!origin||origin!==new URL(request.url).origin) return json({error:"Request origin could not be verified."},403);
-  if(!env.DB) return json({error:"Shipping quote service is not configured."},503);
   const raw=await request.text();
   if(raw.length>8000) return json({error:"Quote request is too large."},413);
   let body;
@@ -21,7 +20,7 @@ export async function onRequestPost({request,env}) {
   if(!Array.isArray(body.items)||body.items.length<1||body.items.length>10) return json({error:"Your shopping bag is empty or contains too many items."},400);
 
   const items=[];
-  let subtotal=0,shipping=0;
+  let subtotal=0,itemCount=0;
   for(const line of body.items) {
     const product=CATALOG[line?.productId];
     const size=clean(line?.size,5);
@@ -30,22 +29,13 @@ export async function onRequestPost({request,env}) {
     if(!product||!product.sizes.has(size)||!COLOURS.has(colour)||!Number.isInteger(quantity)||quantity<1||quantity>10)
       return json({error:"One or more items in your bag are invalid."},400);
     subtotal+=product.price*quantity;
+    itemCount+=quantity;
     items.push({productId:line.productId,size,quantity});
   }
   if(!Number.isSafeInteger(subtotal)||subtotal<=0||subtotal>2000000) return json({error:"The product subtotal is outside the permitted range."},400);
 
-  try {
-    for(const item of items) {
-      const rate=await env.DB.prepare("SELECT shipping_minor, verified_at FROM checkout_shipping_rates WHERE country_code=? AND product_id=? AND size=? AND active=1 AND verified_at IS NOT NULL")
-        .bind(country,item.productId,item.size).first();
-      if(!rate||!Number.isSafeInteger(rate.shipping_minor)||rate.shipping_minor<=0)
-        return json({available:false,error:"Shipping for one or more selected items has not been verified for this destination. No payment has been created."},409);
-      shipping+=rate.shipping_minor*item.quantity;
-    }
-    const total=subtotal+shipping;
-    if(!Number.isSafeInteger(total)||total<=0||total>2000000) return json({error:"The final checkout total is outside the permitted range."},400);
-    return json({available:true,currency:"USD",product_subtotal:subtotal,shipping,total});
-  } catch {
-    return json({error:"Shipping could not be checked safely. No payment has been created."},503);
-  }
+  const shipping=5000+Math.max(0,itemCount-1)*1500;
+  const total=subtotal+shipping;
+  if(!Number.isSafeInteger(total)||total<=0||total>2000000) return json({error:"The final checkout total is outside the permitted range."},400);
+  return json({available:true,currency:"USD",product_subtotal:subtotal,shipping,total,shipping_item_count:itemCount,shipping_policy:"USD 50.00 for the first product; USD 15.00 for each additional product."});
 }
