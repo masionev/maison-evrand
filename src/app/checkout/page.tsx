@@ -116,7 +116,7 @@ export default function CheckoutPage(){
     </div></section>
     <section className="border-t border-[#C4AD89] pt-7"><h2 className="font-serif text-2xl">Secure payment</h2><div className="mt-5 border border-[#C4AD89] p-4 sm:p-5">
      <p className="text-sm font-medium">Secure payment with Razorpay</p><p className="mt-2 text-xs leading-6 text-[#22221F]/65">Secure payment is processed by Razorpay. Review the product subtotal, verified shipping and final USD total before paying. Import duties, VAT/GST or other local taxes are not included unless shown in your order total. Depending on your country, customs or the delivery carrier may collect these charges separately before delivery. If we receive notice of an additional charge related to your shipment, we will contact you by email.</p>
-     <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Your payment button becomes available after confirmation of a verified shipping rate for every item in your delivery destination.</p>
+     <p className="mt-3 text-xs leading-6 text-[#22221F]/65">Your payment button becomes available after confirmation of a verified shipping rate for every item in your delivery destination. After payment, we recheck supplier availability before placing the supplier order. If an item cannot be supplied, we arrange a full refund to your original payment method.</p>
     </div></section>
     {error&&<p role="alert" className="border border-red-800/30 bg-red-50/60 p-4 text-sm text-red-900">{error}</p>}
     {paymentMessage&&<p role="status" className="border border-[#C4AD89] p-4 text-sm leading-6">{paymentMessage}{paidReference&&<span className="block mt-2 font-medium">Order reference: {paidReference}</span>}</p>}
