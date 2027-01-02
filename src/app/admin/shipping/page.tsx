@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 
 type Rate = {
   country_code: string;
@@ -59,7 +59,7 @@ export default function AdminShippingRatesPage() {
     } finally { setBusy(false); }
   }, [token]);
 
-  const saveRate = async (event: React.FormEvent<HTMLFormElement>) => {
+  const saveRate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setError(""); setNotice(""); setBusy(true);
     try {
       const response = await fetch("/api/admin/checkout-shipping-rates", {
@@ -149,7 +149,7 @@ export default function AdminShippingRatesPage() {
                 <td className="max-w-[240px] p-3">{rate.verified_by}<span className="block mt-1 text-[#716b61]">{rate.verified_at}</span></td>
                 <td className="p-3">{rate.active ? "ACTIVE" : "INACTIVE"}</td>
                 <td className="p-3">{rate.active ? <button type="button" disabled={busy} onClick={() => void deactivate(rate)} className="underline underline-offset-4 disabled:opacity-40">Deactivate</button> : "—"}</td>
-              </tr>)}</tbody>
+              </tr>)}
               {!rates.length && <tr><td className="p-4 text-[#716b61]" colSpan={7}>No saved shipping-rate records loaded.</td></tr>}
               </tbody>
             </table>
