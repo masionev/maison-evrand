@@ -99,9 +99,9 @@ export default function AdminShippingRatesPage() {
     <main className="min-h-screen bg-[#F3EFE7] px-4 py-10 text-[#22221F] sm:px-6 md:py-16">
       <div className="mx-auto max-w-5xl">
         <p className="text-[9px] tracking-[0.25em] text-[#927b5e]">PRIVATE ADMINISTRATION</p>
-        <h1 className="mt-3 font-serif text-4xl md:text-5xl">Checkout shipping rates.</h1>
+        <h1 className="mt-3 font-serif text-4xl md:text-5xl">Shipping policy & records.</h1>
         <p className="mt-4 max-w-3xl text-sm leading-7 text-[#716b61]">
-          Payment stays blocked until a verified USD shipping rate exists for every selected product, size and destination. Enter only a final customer shipping amount confirmed from the actual supplier quote and delivery details.
+          Customer checkout now uses a fixed shipping policy: USD 50 for the first product and USD 15 for each additional product in the same order. The same rule applies to all destinations currently supported at checkout. The saved country/product/size rate records below are retained as historical reference only; they no longer determine customer checkout shipping.
         </p>
         <div className="mt-8 border border-[#C4AD89] p-4 sm:p-6">
           <label className="block text-xs tracking-wider">PRIVATE ADMIN API SECRET
@@ -111,7 +111,7 @@ export default function AdminShippingRatesPage() {
         </div>
 
         <form onSubmit={saveRate} className="mt-8 grid gap-5 border border-[#C4AD89] p-4 sm:grid-cols-2 sm:p-6">
-          <h2 className="font-serif text-2xl sm:col-span-2">Add or update a verified rate</h2>
+          <h2 className="font-serif text-2xl sm:col-span-2">Historical rate records (not used at checkout)</h2>
           <label className="text-xs tracking-wider">DELIVERY COUNTRY
             <select value={country} onChange={(e) => setCountry(e.target.value)} className="mt-2 min-h-12 w-full border-b border-[#C4AD89] bg-transparent px-2 text-sm">{COUNTRIES.map(([code,name]) => <option key={code} value={code}>{name} ({code})</option>)}</select>
           </label>
@@ -129,8 +129,8 @@ export default function AdminShippingRatesPage() {
           </label>
           {product === "suit-001" && <p className="text-xs leading-6 text-[#8B3A2B] sm:col-span-2">Important: the suit ships as a Yoycol jacket plus PeaPrint trousers. Enter the combined customer shipping amount only after confirming both supplier shipments. A Yoycol jacket-only quote is not the full suit shipping rate.</p>}
           {product === "trouser-001" && <p className="text-xs leading-6 text-[#8B3A2B] sm:col-span-2">Confirm the PeaPrint shipping amount for this destination and size. Do not use Yoycol shipping figures for PeaPrint trousers.</p>}
-          <p className="text-xs leading-6 text-[#716b61] sm:col-span-2">Saving a rate makes it eligible for checkout immediately. Do not enter raw quotes with unconfirmed currency, estimates, or supplier costs that are not the final customer shipping charge.</p>
-          <button type="submit" disabled={busy || token.trim().length < 32 || !amount || note.trim().length < 5} className="min-h-12 bg-[#22221F] px-5 text-[10px] tracking-[0.12em] text-[#F3EFE7] disabled:opacity-40 sm:col-span-2">{busy ? "SAVING…" : "SAVE VERIFIED SHIPPING RATE"}</button>
+          <p className="text-xs leading-6 text-[#716b61] sm:col-span-2">These records are retained for reference and do not change the fixed customer shipping policy. Do not treat them as live checkout rates.</p>
+          <button type="submit" disabled={busy || token.trim().length < 32 || !amount || note.trim().length < 5} className="min-h-12 bg-[#22221F] px-5 text-[10px] tracking-[0.12em] text-[#F3EFE7] disabled:opacity-40 sm:col-span-2">{busy ? "SAVING…" : "SAVE HISTORICAL RATE RECORD"}</button>
         </form>
 
         {error && <p role="alert" className="mt-6 border border-red-800/30 bg-red-50 p-4 text-sm text-red-900">{error}</p>}
