@@ -56,7 +56,7 @@ export default function Home() {
               </Link>
             ))}
           </div>
-          <p className="mt-8 border-l-2 border-[#C4AD89] pl-4 text-[10px] leading-6 tracking-[0.04em] text-[#22221F]/75">The collection is being carefully curated. Images are editorial references; supplier stock, exact garment specifications, colours, pricing and delivery are verified individually. No order is accepted until these details are confirmed.</p>
+          <p className="mt-8 border-l-2 border-[#C4AD89] pl-4 text-[10px] leading-6 tracking-[0.04em] text-[#22221F]/75">The collection is carefully curated. Product prices and delivery charges are confirmed before payment. After payment, we recheck supplier availability before placing any supplier order. If an item cannot be supplied, we arrange a full refund to the original payment method.</p>
         </div>
       </section>
 
@@ -67,7 +67,7 @@ export default function Home() {
         <div className="flex flex-col justify-center px-7 py-20 md:px-16 md:py-28">
           <p className="mb-6 text-[9px] tracking-[0.28em] text-[#C4AD89]">THE ÉVRAND STANDARD</p>
           <h2 className="max-w-lg font-serif text-4xl leading-tight md:text-6xl">Fewer pieces.<br />Better considered.</h2>
-          <p className="mt-7 max-w-md text-sm leading-8 text-[#F3EFE7]/70">We are selective about what enters the collection. Before an order is accepted, we confirm the garment details, measurements, availability, total price and delivery terms.</p>
+          <p className="mt-7 max-w-md text-sm leading-8 text-[#F3EFE7]/70">We are selective about what enters the collection. Before payment, we confirm the garment details, measurements, delivery charge and total price. After payment, supplier availability is checked again before fulfilment begins. If an item is unavailable, we arrange a full refund to the original payment method.</p>
           <a href="mailto:maison.evrand.support@gmail.com?subject=Speak%20to%20Maison%20Evrand" className="mt-9 inline-flex w-fit items-center gap-8 border-b border-[#C4AD89] pb-3 text-[9px] tracking-[0.22em] transition-colors hover:text-[#C4AD89]">SPEAK TO THE HOUSE <span className="text-base">↗</span></a>
         </div>
       </section>
@@ -93,7 +93,7 @@ export default function Home() {
             <div className="space-y-3"><p className="text-[#F3EFE7]">INFORMATION</p><Link className="block hover:text-[#F3EFE7]" href="/policies/privacy">Privacy</Link><Link className="block hover:text-[#F3EFE7]" href="/policies/terms">Terms</Link></div>
             <div className="space-y-3"><p className="text-[#F3EFE7]">ENQUIRIES</p><a className="block break-all hover:text-[#F3EFE7]" href="mailto:maison.evrand@gmail.com">maison.evrand@gmail.com</a><a className="block break-all hover:text-[#F3EFE7]" href="mailto:maison.evrand.support@gmail.com">maison.evrand.support@gmail.com</a></div>
           </div>
-          <div className="flex flex-col justify-between gap-3 pt-6 text-[8px] tracking-[0.18em] text-[#F3EFE7]/35 md:flex-row"><p>© 2026 MAISON ÉVRAND</p><p>THE ART OF DRESSING WELL</p></div>
+          <div className="flex flex-col justify-between gap-3 pt-6 text-[8px] tracking-[0.18em] text-[#F3EFE7]/35 md:flex-row"><p>© 2027 MAISON ÉVRAND</p><p>THE ART OF DRESSING WELL</p></div>
         </div>
       </footer>
     </main>
