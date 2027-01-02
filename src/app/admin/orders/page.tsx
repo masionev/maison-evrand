@@ -174,6 +174,7 @@ export default function AdminOrdersPage() {
       <p className="text-[9px] tracking-[0.25em] text-[#C4AD89]">MAISON ÉVRAND / PRIVATE OPERATIONS</p>
       <h1 className="mt-4 font-serif text-5xl">Orders.</h1>
       <p className="mt-4 max-w-2xl text-sm leading-7 text-[#22221F]/70">Review paid orders and prepare supplier handoffs. This queue copies details and exports a PeaPrint draft file; it does not submit supplier orders or make supplier payments.</p>
+      <a href="/admin/shipping" className="mt-4 inline-block text-[10px] tracking-[0.14em] underline underline-offset-4">MANAGE VERIFIED CHECKOUT SHIPPING RATES</a>
       <div className="mt-8 max-w-xl border border-[#C4AD89] p-5">
         <label className="block text-[10px] tracking-[0.15em]">PRIVATE ADMIN API SECRET
           <input type="password" autoComplete="off" value={secret} onChange={e => setSecret(e.target.value)} className="mt-2 w-full border-b border-[#C4AD89] bg-transparent py-3 text-sm tracking-normal outline-none" placeholder="Enter the Cloudflare ADMIN_API_SECRET" />
