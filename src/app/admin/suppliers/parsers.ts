@@ -220,8 +220,9 @@ export function formatQuoteAmount(raw: string | number | null, currency: string 
     : String(raw);
 
   if (!currency) {
-    // Never attach "$" or "USD" when the API did not return a currency.
-    return formattedNumber;
+    // Keep the raw number, but label it so it cannot be mistaken for a confirmed
+    // USD amount or a customer-specific shipping price.
+    return `${formattedNumber} (currency unconfirmed)`;
   }
 
   const code = currency.toUpperCase();
