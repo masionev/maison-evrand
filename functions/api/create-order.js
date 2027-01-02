@@ -46,9 +46,6 @@ export async function onRequestPost({request,env}){
   shipping=5000+Math.max(0,itemCount-1)*1500;
   const amount=subtotal+shipping;
   if(!Number.isSafeInteger(amount)||amount<=0||amount>2000000)return json({error:"The final checkout total is outside the permitted range."},400);
-  const otp=await env.DB.prepare("SELECT verified_at,used_at,expires_at FROM checkout_email_otps WHERE email=?").bind(customer.email).first();
-  if(!otp?.verified_at||otp.used_at||Date.parse(String(otp.expires_at||"").replace(" ","T")+"Z")<=Date.now())
-   return json({error:"Verify your email address with a fresh six-digit code before continuing to payment."},403);
   checkoutStage="idempotency-write";
   await env.DB.prepare("INSERT INTO checkout_idempotency_requests(idempotency_key,request_fingerprint,state,amount_minor,currency) VALUES(?,?,'processing',?,'USD')").bind(idempotencyKey,fingerprint,amount).run();
   checkoutStage="rate-limit-check";
@@ -57,12 +54,6 @@ export async function onRequestPost({request,env}){
   const attempts=await env.DB.prepare("SELECT COUNT(*) AS n FROM checkout_rate_limits WHERE ip_hash=? AND created_at>=datetime('now','-15 minutes')").bind(ipHash).first();
   if((attempts?.n||0)>=8){await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='failed',updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=?").bind(idempotencyKey).run();return json({error:"Too many checkout attempts. Please wait and try again."},429)}
   await env.DB.prepare("INSERT INTO checkout_rate_limits(ip_hash) VALUES(?)").bind(ipHash).run();
-  checkoutStage="email-verification-reserve";
-  const otpUse=await env.DB.prepare("UPDATE checkout_email_otps SET used_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE email=? AND verified_at IS NOT NULL AND used_at IS NULL AND expires_at>datetime('now')").bind(customer.email).run();
-  if(otpUse.meta?.changes!==1){
-   await env.DB.prepare("UPDATE checkout_idempotency_requests SET state='failed',updated_at=CURRENT_TIMESTAMP WHERE idempotency_key=?").bind(idempotencyKey).run();
-   return json({error:"Your email verification expired or was already used. Request a new code and verify again."},403);
-  }
   const internalOrderId=crypto.randomUUID(),receipt="ME"+internalOrderId.replace(/-/g,"").slice(0,32);
   checkoutStage="razorpay-order-create";
   const gatewayResponse=await fetch("https://api.razorpay.com/v1/orders",{method:"POST",headers:{"Authorization":"Basic "+btoa(env.RAZORPAY_KEY_ID+":"+env.RAZORPAY_KEY_SECRET),"Content-Type":"application/json"},body:JSON.stringify({amount,currency:"USD",receipt,notes:{maison_order_id:internalOrderId,product_subtotal_minor:String(subtotal),shipping_minor:String(shipping),shipping_policy:"USD 50 first product + USD 15 each additional product",shipping_item_count:String(itemCount)}}),signal:AbortSignal.timeout(20000)});
